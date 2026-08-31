@@ -1,0 +1,535 @@
+.container {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.backButton {
+  background: #6b7280;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.backButton:hover {
+  background: #4b5563;
+}
+
+.orderNumber {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.orderNumber h1 {
+  margin: 0;
+  font-size: 32px;
+  color: #111827;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 20px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* Content */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Sections */
+.section {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.section h2 {
+  margin: 0 0 24px 0;
+  color: #111827;
+  font-size: 20px;
+  font-weight: 600;
+  border-bottom: 2px solid #f3f4f6;
+  padding-bottom: 12px;
+}
+
+/* Summary Grid */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summaryItem label {
+  font-weight: 600;
+  color: #6b7280;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.summaryItem span {
+  color: #111827;
+  font-size: 16px;
+}
+
+/* Customer Info */
+.customerInfo {
+  display: flex;
+  gap: 24px;
+}
+
+.customerDetails h3 {
+  margin: 0 0 16px 0;
+  color: #111827;
+  font-size: 16px;
+}
+
+.customerDetails p {
+  margin: 0 0 8px 0;
+  color: #374151;
+  font-size: 14px;
+}
+
+/* Order Items */
+.orderItems {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.orderItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.itemMedia {
+  flex-shrink: 0;
+}
+
+.itemImageLink {
+  display: block;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  transition: opacity 150ms ease;
+}
+
+.itemImageLink:hover {
+  opacity: 0.85;
+}
+
+.itemImage {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+
+.itemImagePlaceholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.itemInfo h4 {
+  margin: 0 0 8px 0;
+  color: #111827;
+  font-size: 16px;
+}
+
+.itemInfo p {
+  margin: 0 0 4px 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.itemTotal {
+  font-size: 16px;
+  color: #111827;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Financial Summary */
+.financialSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 400px;
+}
+
+.financialRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.financialRowTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 2px solid #e5e7eb;
+  border-bottom: none;
+  font-size: 16px;
+}
+
+/* Delivery Info */
+.deliveryInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.deliveryItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.deliveryItem label {
+  font-weight: 600;
+  color: #374151;
+  flex-shrink: 0;
+}
+
+.deliveryItem span {
+  color: #111827;
+  text-align: right;
+}
+
+.deliveryAddress span {
+  max-width: 480px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* Notes */
+.notesTextarea {
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 16px;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 96px;
+}
+
+.notesTextarea:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+}
+
+.notesTextarea:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.notes {
+  background: #f9fafb;
+  padding: 16px;
+  border-radius: 8px;
+  border-left: 4px solid var(--brand-primary);
+}
+
+.notes p {
+  margin: 0;
+  color: #374151;
+  font-style: italic;
+}
+
+/* Status Update */
+.statusUpdate {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.statusSelect {
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 16px;
+  background: white;
+  cursor: pointer;
+  min-width: 200px;
+}
+
+.statusSelect:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+}
+
+.statusSelect:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.updating {
+  color: #6b7280;
+  font-style: italic;
+}
+
+.sectionHint {
+  margin: 0 0 16px 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.shippingForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+}
+
+.shippingField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shippingField label {
+  font-weight: 600;
+  color: #374151;
+  font-size: 14px;
+}
+
+.shippingInput {
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.shippingInput:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+}
+
+.shippingInput:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.saveShippingButton {
+  align-self: flex-start;
+  padding: 12px 24px;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.saveShippingButton:hover:not(:disabled) {
+  background: #059669;
+}
+
+.saveShippingButton:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.trackingLink {
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.trackingLink:hover {
+  text-decoration: underline;
+}
+
+/* Loading and Error States */
+.loading,
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e5e7eb;
+  border-top: 3px solid var(--brand-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.error p {
+  margin: 0 0 24px 0;
+  font-size: 16px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .container {
+    padding: 16px;
+  }
+  
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .orderNumber {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .orderNumber h1 {
+    font-size: 24px;
+  }
+  
+  .section {
+    padding: 16px;
+  }
+  
+  .summaryGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .customerInfo {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .orderItem {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .itemInfo {
+    flex: 1 1 160px;
+  }
+  
+  .itemTotal {
+    align-self: flex-end;
+    width: 100%;
+    text-align: right;
+  }
+
+  .deliveryAddress span {
+    max-width: 100%;
+    text-align: left;
+  }
+  
+  .financialSummary {
+    max-width: 100%;
+  }
+  
+  .deliveryItem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .deliveryItem span {
+    text-align: left;
+  }
+  
+  .statusUpdate {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .statusSelect {
+    min-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 12px;
+  }
+  
+  .section {
+    padding: 12px;
+  }
+  
+  .orderNumber h1 {
+    font-size: 20px;
+  }
+  
+  .summaryGrid {
+    gap: 12px;
+  }
+  
+  .orderItem {
+    padding: 12px;
+  }
+}

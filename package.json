@@ -1,0 +1,45 @@
+{
+  "name": "ecommerce",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test:security": "node --test \"src/lib/__tests__/*.test.mjs\"",
+    "backfill:tcg:dry": "node scripts/backfill-tcg-riftbound.mjs",
+    "backfill:tcg:apply": "node scripts/backfill-tcg-riftbound.mjs --apply",
+    "typesense:init": "node scripts/search/initTypesenseCollection.mjs",
+    "typesense:backfill": "node scripts/search/backfillProductsToTypesense.mjs",
+    "optimize:images:dry": "node scripts/backfill-image-optimization.mjs",
+    "optimize:images:apply": "node scripts/backfill-image-optimization.mjs --apply"
+  },
+  "dependencies": {
+    "@stripe/react-stripe-js": "^6.1.0",
+    "@stripe/stripe-js": "^9.0.1",
+    "@vercel/blob": "^1.1.1",
+    "bcryptjs": "^2.4.3",
+    "csv-parser": "^3.2.0",
+    "firebase-admin": "^13.6.1",
+    "jose": "^5.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "next": "15.4.10",
+    "pg": "^8.11.3",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-hot-toast": "^2.5.2",
+    "sharp": "^0.34.5",
+    "stripe": "^17.7.0",
+    "typesense": "^3.0.3"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@typescript-eslint/parser": "^8.39.0",
+    "dotenv": "^17.3.1",
+    "eslint": "^9",
+    "eslint-config-next": "15.4.1",
+    "typescript": "^5.9.2"
+  }
+}

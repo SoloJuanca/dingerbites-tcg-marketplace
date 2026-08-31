@@ -1,0 +1,244 @@
+.sidebar {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  height: fit-content;
+  width: 100%;
+  max-width: 280px;
+  /* Prevenir modo oscuro automático */
+  color-scheme: light;
+}
+
+.filterHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #2c3e50;
+  margin: 0;
+}
+
+.clearBtn {
+  background: none;
+  border: none;
+  color: #e74c3c;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.clearBtn:hover {
+  background-color: rgba(231, 76, 60, 0.1);
+}
+
+.filterSection {
+  margin-bottom: 32px;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  overflow: hidden;
+  /* Prevenir modo oscuro automático */
+  color-scheme: light;
+}
+
+.filterSection:last-child {
+  margin-bottom: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background-color: #f8f9fa;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
+
+.sectionHeader:hover {
+  background-color: #e9ecef;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #34495e;
+  margin: 0;
+}
+
+.collapseIcon {
+  transition: transform 0.2s;
+  color: #6c757d;
+  font-size: 16px;
+}
+
+.collapseIcon.expanded {
+  transform: rotate(180deg);
+}
+
+.sectionContent {
+  padding: 20px;
+  background-color: white;
+  /* Prevenir modo oscuro automático */
+  color-scheme: light;
+}
+
+.sectionContent.collapsed {
+  display: none;
+}
+
+.categoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.categoryBtn {
+  background: none;
+  border: 1px solid #dee2e6;
+  padding: 12px 16px;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #495057;
+  transition: all 0.2s;
+  background-color: white;
+}
+
+.categoryBtn:hover {
+  background-color: #f8f9fa;
+  border-color: var(--brand-primary);
+}
+
+.categoryBtn.active {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: white;
+}
+
+.levelSelect {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: white;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  /* Prevenir modo oscuro automático */
+  color-scheme: light;
+  color: #495057;
+}
+
+.levelSelect:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.1);
+}
+
+.priceForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.priceInputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.priceInput {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 13px;
+  transition: border-color 0.2s;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  /* Prevenir modo oscuro automático */
+  color-scheme: light;
+  background-color: white;
+  color: #495057;
+}
+
+.priceInput:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.1);
+}
+
+.priceSeparator {
+  color: #6c757d;
+  font-weight: 500;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.priceBtn {
+  background-color: var(--brand-primary);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  width: 100%;
+}
+
+.priceBtn:hover {
+  background-color: var(--brand-primary);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    margin-bottom: 24px;
+    max-width: none;
+    width: 100%;
+  }
+  
+  .filterHeader {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  
+  .sectionHeader {
+    padding: 12px 16px;
+  }
+  
+  .sectionContent {
+    padding: 16px;
+  }
+  
+  .priceInputs {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .priceInput {
+    width: 100%;
+  }
+  
+  .priceSeparator {
+    display: none;
+  }
+} 
