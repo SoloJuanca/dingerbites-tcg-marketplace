@@ -1,85 +1,59 @@
-# Dingerbites E-commerce
+# Dingerbites TCG Marketplace
 
-Este es un proyecto de e-commerce construido con [Next.js](https://nextjs.org) 14 usando App Router y JavaScript puro.
+Marketplace multivendor TCG-only para Dingerbites. Repo separado del e-commerce principal.
 
-## Características Principales
+## Stack
 
-- 🛍️ **E-commerce completo** con carrito, checkout y gestión de pedidos
-- 👑 **Panel de administración** para gestión de productos, pedidos y usuarios  
-- 📧 **Notificaciones por correo** automáticas usando Brevo
-- 🎨 **CSS Modules** para estilos personalizados (sin TailwindCSS)
-- 🔐 **Autenticación JWT** con roles de usuario
-- 📱 **Diseño responsivo** optimizado para móviles
-- 🗄️ **Base de datos PostgreSQL** con esquema completo
+- Next.js 15 (App Router, JavaScript)
+- PostgreSQL (fuente de verdad: cartas, ofertas, órdenes, usuarios)
+- Stripe + Connect Express (direct charges, comisión 10%)
+- tcgcsv.com (catálogo TCG, mismo que el e-commerce)
+- envia.com (cotización y guías; mock si no hay API key)
+- Sync HMAC bidireccional con el e-commerce (Firebase)
 
-## Nuevas Funcionalidades - Notificaciones por Correo 📧
+## Setup
 
-El sistema ahora envía automáticamente correos electrónicos cuando se recibe un pedido:
-
-- **📨 Al Administrador**: Notificación completa con todos los detalles del pedido
-- **✅ Al Cliente**: Confirmación de que el pedido está en proceso
-
-### ✅ Implementación Simplificada
-
-**Sin dependencias externas** - Solo usa la API REST de Brevo:
-
-- 🚀 **Sin SDK**: No requiere librerías de Brevo
-- 🔗 **API REST Directa**: Usa `fetch()` y la [API oficial](https://developers.brevo.com/reference/sendtransacemail)
-- 🛠️ **Simple**: Código fácil de mantener
-- ⚡ **Rápido**: Sin overhead de librerías
-
-### Configuración de Correos
-
-1. **Configurar variables de entorno** en `.env.local`:
-   ```env
-   BREVO_API_KEY=tu-api-key-de-brevo
-   BREVO_SENDER_EMAIL=noreply@tudominio.com
-   BREVO_SENDER_NAME=Dingerbites
-   ADMIN_EMAIL=admin@tudominio.com
-   ```
-
-2. **Ver documentación completa**: [BREVO_EMAIL_SETUP.md](./BREVO_EMAIL_SETUP.md)
-
-### Probar Correos en Desarrollo
-
-- **✅ Prueba Simple** (Recomendado): http://localhost:3000/test-email-simple
-- **📧 Prueba Completa**: http://localhost:3000/test-email
-
-**Implementación confiable**: Solo API REST, sin complicaciones de SDKs.
-
-## Configuración Inicial
-
-Primero, ejecuta el servidor de desarrollo:
+1. Copia credenciales base a `.env` (Stripe, JWT) o usa las del e-commerce
+2. Ejecuta `npm run setup:dev` o crea `.env.local` con las variables del template
+3. Postgres local (requiere Docker):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up -d
+npm run db:migrate
+npm run db:seed
+npm run dev -- -p 3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`DATABASE_URL` por defecto: `postgres://dingerbites:dingerbites@localhost:5433/dingerbites_marketplace`
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Alternativa: usa Neon/Supabase y pon la URL en `DATABASE_URL`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. En el **e-commerce**, agrega a `.env.local` la misma `INTERNAL_SYNC_SECRET` y `MARKETPLACE_SYNC_URL=http://localhost:3001/api/internal/sync/stock`
 
-## Learn More
+## Roles
 
-To learn more about Next.js, take a look at the following resources:
+- **Comprador** (`user`): catálogo, carrito, checkout
+- **Vendedor** (`vendor`): `/vendor` — Stripe Connect, dirección origen, publicar ofertas TCG
+- **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, sync, disputas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pagos
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Stock **Dingerbites**: PaymentIntent en cuenta plataforma (sin comisión 10%)
+- Stock **vendedores**: direct charge Connect + `application_fee` 10%
+- Captura manual al marcar enviado (ventana ~7 días)
+- Payout al vendedor 48h después de entrega sin disputa
 
-## Deploy on Vercel
+## Sync e-commerce
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+El e-commerce expone `POST /api/internal/sync/stock` (HMAC). El marketplace expone la misma ruta para upsert/reserve/commit/release de stock Dingerbites por `tcg_product_id`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Variables compartidas: `INTERNAL_SYNC_SECRET`, `ECOMMERCE_SYNC_URL`, `MARKETPLACE_SYNC_URL`.
 
-Added fisical tickets and printing
+## GitHub
+
+Crea el remoto `dingerbites-tcg-marketplace` y enlázalo:
+
+```bash
+git remote add origin https://github.com/SoloJuanca/dingerbites-tcg-marketplace.git
+git push -u origin main
+```

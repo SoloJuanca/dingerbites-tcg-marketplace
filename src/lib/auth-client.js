@@ -1,4 +1,8 @@
-// Client-side authentication utilities
+export function getAuthToken() {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('auth_token');
+}
+
 // This file contains only functions that can be used in the browser
 
 // Client-side token utilities

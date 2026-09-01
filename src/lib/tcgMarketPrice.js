@@ -67,3 +67,14 @@ export async function getTcgMarketPriceForProduct(product, fetchOptions = {}) {
     subTypeName: priceRow.subTypeName || tcgSubTypeName || 'Normal'
   };
 }
+
+/** Simplified helper for vendor listing when only tcg_product_id is known */
+export async function getTcgMarketPriceMxn(product) {
+  try {
+    const result = await getTcgMarketPriceForProduct(product);
+    return result.marketPriceMxn;
+  } catch {
+    const min = Number(process.env.TCG_MIN_PRICE_MXN || 15);
+    return min;
+  }
+}

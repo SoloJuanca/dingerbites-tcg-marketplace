@@ -1,11 +1,9 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { getUserById } from './firebaseUsers';
+import { getUserById } from './db/users';
 
-// JWT secret key
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
-// Generate JWT token
 export function generateToken(user) {
   const payload = {
     userId: user.id,
@@ -14,73 +12,56 @@ export function generateToken(user) {
     lastName: user.last_name,
     role: user.role || 'user'
   };
-
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
 }
 
-// Verify JWT token
 export function verifyToken(token) {
   try {
     return jwt.verify(token, JWT_SECRET);
-  } catch (error) {
+  } catch {
     return null;
   }
 }
 
-// Hash password
 export async function hashPassword(password) {
-  const saltRounds = 12;
-  return await bcrypt.hash(password, saltRounds);
+  return bcrypt.hash(password, 12);
 }
 
-// Compare password
 export async function comparePassword(password, hashedPassword) {
-  return await bcrypt.compare(password, hashedPassword);
+  return bcrypt.compare(password, hashedPassword);
 }
 
-// Get user from token
 export async function getUserFromToken(token) {
   const decoded = verifyToken(token);
-  if (!decoded) {
-    return null;
-  }
-
+  if (!decoded) return null;
   const user = await getUserById(decoded.userId);
-
   return user && user.is_active ? user : null;
 }
 
-// Middleware helper for API routes
 export async function authenticateUser(request) {
   const authHeader = request.headers.get('authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-
-  const token = authHeader.substring(7);
-  return await getUserFromToken(token);
+  if (!authHeader?.startsWith('Bearer ')) return null;
+  return getUserFromToken(authHeader.substring(7));
 }
 
-// Check if user is admin
 export function isAdmin(user) {
   return user && (user.role === 'admin' || user.role === 'superadmin');
 }
 
-// Check if user is superadmin
+export function isVendor(user) {
+  return user && (user.role === 'vendor' || isAdmin(user));
+}
+
 export function isSuperAdmin(user) {
   return user && user.role === 'superadmin';
 }
 
-// Middleware helper for admin-only routes
 export async function authenticateAdmin(request) {
   const user = await authenticateUser(request);
   return isAdmin(user) ? user : null;
 }
 
-// Middleware helper for superadmin-only routes
-export async function authenticateSuperAdmin(request) {
+export async function authenticateVendor(request) {
   const user = await authenticateUser(request);
-  return isSuperAdmin(user) ? user : null;
+  return isVendor(user) ? user : null;
 }
-
- 

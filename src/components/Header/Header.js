@@ -46,6 +46,7 @@ export default function Header() {
     logout();
   };
   const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin' || user?.is_admin === true;
+  const isVendorUser = user?.role === 'vendor' || isAdminUser;
   const displayName = user?.first_name || user?.email?.split('@')[0] || 'Mi cuenta';
   const userInitial = displayName?.charAt(0)?.toUpperCase() || 'U';
 
@@ -104,6 +105,12 @@ export default function Header() {
                           <Icon name="notifications" size={18} />
                           Recordatorios
                         </Link>
+                        {isVendorUser && (
+                          <Link href="/vendor" className={styles.userDropdownItem} onClick={() => setIsUserMenuOpen(false)}>
+                            <Icon name="storefront" size={18} />
+                            Panel vendedor
+                          </Link>
+                        )}
                         {isAdminUser && (
                           <Link href="/admin" className={styles.userDropdownItem} onClick={() => setIsUserMenuOpen(false)}>
                             <Icon name="admin_panel_settings" size={18} />
@@ -178,6 +185,11 @@ export default function Header() {
                 <Link href="/profile?tab=stock-alerts" className={styles.mobileNavLink} onClick={closeMenu}>
                   Recordatorios
                 </Link>
+                {isVendorUser && (
+                  <Link href="/vendor" className={styles.mobileNavLink} onClick={closeMenu}>
+                    Panel vendedor
+                  </Link>
+                )}
                 {isAdminUser && (
                   <Link href="/admin" className={styles.mobileNavLink} onClick={closeMenu}>
                     Administrador

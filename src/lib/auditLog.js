@@ -1,26 +1,22 @@
-import { db } from './firebaseAdmin';
+import { query } from './db/index';
 
-const AUDIT_COLLECTION = 'security_audit_logs';
-
-export async function logSecurityEvent(event = {}) {
+export async function logSecurityEvent(event) {
   try {
-    const now = new Date().toISOString();
-    const payload = {
-      event_type: event.event_type || 'UNKNOWN_EVENT',
-      result: event.result || 'unknown',
-      actor_user_id: event.actor_user_id || null,
-      actor_email: event.actor_email || null,
-      target_order_id: event.target_order_id || null,
-      target_coupon_id: event.target_coupon_id || null,
-      ip: event.ip || null,
-      user_agent: event.user_agent || null,
-      request_id: event.request_id || null,
-      details: event.details && typeof event.details === 'object' ? event.details : {},
-      created_at: now
-    };
-
-    await db.collection(AUDIT_COLLECTION).doc().set(payload);
+    await query(
+      `INSERT INTO security_audit_logs (event_type, result, actor_user_id, actor_email, ip, user_agent, request_id, details)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [
+        event.event_type,
+        event.result || null,
+        event.actor_user_id || null,
+        event.actor_email || null,
+        event.ip || null,
+        event.user_agent || null,
+        event.request_id || null,
+        event.details ? JSON.stringify(event.details) : null
+      ]
+    );
   } catch (error) {
-    console.error('Failed to write security audit event:', error);
+    console.error('Audit log error:', error);
   }
 }

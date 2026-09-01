@@ -197,7 +197,7 @@ export default function ProductCard({ product }) {
   return (
     <div className={styles.card}>
       <div className={styles.imageContainer}>
-        <Link href={`/catalog/${product.slug}`} className={styles.imageWrapper} onClick={handleSelectItem}>
+        <Link href={`/cards/${product.slug}`} className={styles.imageWrapper} onClick={handleSelectItem}>
           {imageFailed || !imageSrc ? (
             <div className={styles.imagePlaceholder} aria-hidden>
               <Icon name="image" size={40} />
@@ -227,7 +227,7 @@ export default function ProductCard({ product }) {
         </button>
       </div>
       <div className={styles.content}>
-        <Link href={`/catalog/${product.slug}`} className={styles.nameLink} onClick={handleSelectItem}>
+        <Link href={`/cards/${product.slug}`} className={styles.nameLink} onClick={handleSelectItem}>
           <h3 className={styles.name}>{product.name}</h3>
         </Link>
         <div className={styles.footer}>

@@ -1,57 +1,30 @@
 import { NextResponse } from 'next/server';
 import { hashPassword, generateToken } from '../../../../lib/auth';
-import { createUser, getUserByEmail } from '../../../../lib/firebaseUsers';
+import { createUser, getUserByEmail } from '../../../../lib/db/users';
+import { createVendor } from '../../../../lib/db/vendors';
 
-// POST /api/auth/register - User registration
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { email, password, firstName, lastName, phone, termsAccepted } = body;
+    const { email, password, firstName, lastName, phone, termsAccepted, registerAsVendor } = body;
 
-    // Validate required fields
     if (!email || !password || !firstName || !lastName) {
-      return NextResponse.json(
-        { error: 'Email, password, first name, and last name are required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Campos requeridos incompletos' }, { status: 400 });
     }
-
     if (termsAccepted !== true) {
-      return NextResponse.json(
-        { error: 'You must accept the terms and privacy policy to register' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Debes aceptar los términos' }, { status: 400 });
     }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: 'Please enter a valid email address' },
-        { status: 400 }
-      );
-    }
-
-    // Validate password strength
     if (password.length < 8) {
-      return NextResponse.json(
-        { error: 'Password must be at least 8 characters long' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres' }, { status: 400 });
     }
 
-    // Check if user already exists
-    const existingUser = await getUserByEmail(email);
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: 'User already exists with this email' },
-        { status: 409 }
-      );
+    const existing = await getUserByEmail(email);
+    if (existing) {
+      return NextResponse.json({ error: 'Ya existe una cuenta con este email' }, { status: 409 });
     }
 
-    // Hash password
     const passwordHash = await hashPassword(password);
+    const role = registerAsVendor ? 'vendor' : 'user';
 
     const user = await createUser({
       email: email.toLowerCase(),
@@ -60,36 +33,22 @@ export async function POST(request) {
       last_name: lastName,
       phone: phone || null,
       terms_accepted_at: new Date().toISOString(),
-      is_active: true,
-      is_verified: false,
-      is_admin: false,
-      role: 'user'
+      role
     });
 
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Failed to create user' },
-        { status: 500 }
-      );
+    if (registerAsVendor) {
+      const slug = `${firstName}-${lastName}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
+      await createVendor({
+        userId: user.id,
+        displayName: `${firstName} ${lastName}`,
+        slug: `${slug}-${Date.now().toString(36)}`
+      });
     }
 
-    // Generate JWT token
     const token = generateToken(user);
-
-    // Remove sensitive data from response
-    const { password_hash, ...userWithoutPassword } = user;
-
-    return NextResponse.json({
-      user: userWithoutPassword,
-      token,
-      message: 'Registration successful'
-    }, { status: 201 });
-
+    return NextResponse.json({ user, token, message: 'Registro exitoso' }, { status: 201 });
   } catch (error) {
-    console.error('Error during registration:', error);
-    return NextResponse.json(
-      { error: 'Registration failed' },
-      { status: 500 }
-    );
+    console.error('Register error:', error);
+    return NextResponse.json({ error: 'Error al registrar' }, { status: 500 });
   }
 }

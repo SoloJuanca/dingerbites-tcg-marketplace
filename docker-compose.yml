@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dingerbites-marketplace-db
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: dingerbites
+      POSTGRES_PASSWORD: dingerbites
+      POSTGRES_DB: dingerbites_marketplace
+    volumes:
+      - marketplace_pg_data:/var/lib/postgresql/data
+
+volumes:
+  marketplace_pg_data:

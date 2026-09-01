@@ -18,10 +18,10 @@ const poppins = Poppins({
 
 export const metadata = {
   title: {
-    default: "Dingerbites",
-    template: "%s | Dingerbites"
+    default: "Dingerbites TCG Marketplace",
+    template: "%s | Dingerbites TCG"
   },
-  description: "Tienda online de juegos de mesa: familiares, estrategicos, party games y novedades para toda tu mesa.",
+  description: "Marketplace multivendor de cartas TCG. Compra a Dingerbites y vendedores verificados.",
   keywords: ["juegos de mesa", "board games", "tienda online", "e-commerce", "compras", "Mexico", "familiares", "estrategia", "party games"],
   authors: [{ name: "Dingerbites" }],
   creator: "Dingerbites",

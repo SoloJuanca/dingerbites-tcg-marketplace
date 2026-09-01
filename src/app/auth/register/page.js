@@ -16,7 +16,8 @@ export default function RegisterPage() {
     phone: '',
     password: '',
     confirmPassword: '',
-    termsAccepted: false
+    termsAccepted: false,
+    registerAsVendor: false
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -98,7 +99,7 @@ export default function RegisterPage() {
       const result = await register(userData);
       
       if (result.success) {
-        router.push('/');
+        router.push(formData.registerAsVendor ? '/vendor/onboarding' : '/');
       } else {
         setErrors({ submit: result.error });
       }
@@ -251,6 +252,21 @@ export default function RegisterPage() {
               {errors.submit}
             </div>
           )}
+
+          <div className={styles.termsRow}>
+            <label className={styles.checkboxLabel}>
+              <input
+                type="checkbox"
+                name="registerAsVendor"
+                checked={formData.registerAsVendor}
+                onChange={handleChange}
+                className={styles.checkbox}
+              />
+              <span className={styles.checkboxText}>
+                Quiero vender cartas TCG en el marketplace
+              </span>
+            </label>
+          </div>
 
           <div className={styles.termsRow}>
             <label className={styles.checkboxLabel}>
