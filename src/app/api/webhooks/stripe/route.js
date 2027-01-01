@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getStripe } from '../../../../lib/stripeServer';
 import { query } from '../../../../lib/db/index';
+import { isCronRequest } from '../../../../lib/cronAuth';
 import { createVendorPayout } from '../../../../lib/stripeConnect';
 
 export async function POST(request) {
@@ -46,8 +47,7 @@ export async function POST(request) {
 
 /** Cron endpoint: release payouts for eligible slices */
 export async function GET(request) {
-  const auth = request.headers.get('authorization');
-  if (auth !== `Bearer ${process.env.CRON_SECRET || 'cron-dev'}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

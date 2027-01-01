@@ -32,6 +32,10 @@ Alternativa: usa Neon/Supabase y pon la URL en `DATABASE_URL`.
 
 4. En el **e-commerce**, agrega a `.env.local` la misma `INTERNAL_SYNC_SECRET` y `MARKETPLACE_SYNC_URL=http://localhost:3001/api/internal/sync/stock`
 
+## Claves obligatorias
+
+`JWT_SECRET`, `CRON_SECRET` e `INTERNAL_SYNC_SECRET` no tienen valor de respaldo: si faltan, o si tienen un valor de ejemplo, lo que dependa de ellas responde con error 500. Genera cada una con `openssl rand -hex 32`. `npm run db:seed` exige `SEED_ADMIN_PASSWORD`.
+
 ## Base de datos
 
 - El esquema está en `migrations/`, en orden. `npm run db:migrate` aplica lo que falte; cada archivo entra completo o no entra.

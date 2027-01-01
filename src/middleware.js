@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
-
-const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
+import { requireSecret } from './lib/secrets';
 
 function protectApiRoute(request, allowedRoles) {
   const authHeader = request.headers.get('authorization');
@@ -9,7 +8,15 @@ function protectApiRoute(request, allowedRoles) {
     return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
   }
 
-  return jwtVerify(authHeader.substring(7), secret)
+  let secret;
+  try {
+    secret = new TextEncoder().encode(requireSecret('JWT_SECRET'));
+  } catch (error) {
+    console.error(error.message);
+    return { error: NextResponse.json({ error: 'Servidor sin configurar' }, { status: 500 }) };
+  }
+
+  return jwtVerify(authHeader.substring(7), secret, { algorithms: ['HS256'] })
     .then(({ payload }) => {
       const role = payload.role || 'user';
       if (!allowedRoles.includes(role)) {

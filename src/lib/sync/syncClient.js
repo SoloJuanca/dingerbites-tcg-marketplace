@@ -1,13 +1,13 @@
 import crypto from 'crypto';
-
-const SYNC_SECRET = process.env.INTERNAL_SYNC_SECRET || '';
+import { requireSecret } from '../secrets';
 
 export function verifySyncSignature(request, rawBody) {
+  const secret = requireSecret('INTERNAL_SYNC_SECRET');
   const signature = request.headers.get('x-sync-signature');
   const timestamp = request.headers.get('x-sync-timestamp');
   const idempotencyKey = request.headers.get('x-idempotency-key');
 
-  if (!SYNC_SECRET || !signature || !timestamp || !idempotencyKey) {
+  if (!signature || !timestamp || !idempotencyKey) {
     return { valid: false, error: 'Missing sync headers' };
   }
 
@@ -18,11 +18,12 @@ export function verifySyncSignature(request, rawBody) {
 
   const payload = `${timestamp}.${idempotencyKey}.${rawBody}`;
   const expected = crypto
-    .createHmac('sha256', SYNC_SECRET)
+    .createHmac('sha256', secret)
     .update(payload)
     .digest('hex');
 
-  if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+  const received = Buffer.from(signature);
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, Buffer.from(expected))) {
     return { valid: false, error: 'Invalid signature' };
   }
 
@@ -33,7 +34,7 @@ export function signSyncPayload({ idempotencyKey, body }) {
   const timestamp = String(Date.now());
   const rawBody = typeof body === 'string' ? body : JSON.stringify(body);
   const signature = crypto
-    .createHmac('sha256', SYNC_SECRET)
+    .createHmac('sha256', requireSecret('INTERNAL_SYNC_SECRET'))
     .update(`${timestamp}.${idempotencyKey}.${rawBody}`)
     .digest('hex');
 
@@ -50,7 +51,7 @@ export function signSyncPayload({ idempotencyKey, body }) {
 
 export async function callEcommerceSync(action, payload, idempotencyKey) {
   const url = process.env.ECOMMERCE_SYNC_URL;
-  if (!url || !SYNC_SECRET) {
+  if (!url || !process.env.INTERNAL_SYNC_SECRET) {
     return { skipped: true, reason: 'sync_not_configured' };
   }
 
