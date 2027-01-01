@@ -1,8 +1,17 @@
-import { query } from '../db/index';
+import { query, toPage, toLimit } from '../db/index';
 
 function toNumber(value, fallback = 0) {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
+}
+
+/** Filters arrive as comma separated lists: "1,2". */
+function toList(value) {
+  return String(value ?? '').split(',').map((item) => item.trim()).filter(Boolean);
+}
+
+function toIdList(value) {
+  return toList(value).map(Number).filter(Number.isSafeInteger);
 }
 
 function buildWhereClause(filters) {
@@ -21,26 +30,29 @@ function buildWhereClause(filters) {
     idx += 3;
   }
 
-  if (filters.tcgCategoryId) {
-    conditions.push(`c.tcg_category_id = $${idx}`);
-    params.push(Number(filters.tcgCategoryId));
+  const categoryIds = toIdList(filters.tcgCategoryId);
+  if (categoryIds.length > 0) {
+    conditions.push(`c.tcg_category_id = ANY($${idx}::bigint[])`);
+    params.push(categoryIds);
     idx += 1;
   }
 
-  if (filters.tcgGroupId) {
-    conditions.push(`c.tcg_group_id = $${idx}`);
-    params.push(Number(filters.tcgGroupId));
+  const groupIds = toIdList(filters.tcgGroupId);
+  if (groupIds.length > 0) {
+    conditions.push(`c.tcg_group_id = ANY($${idx}::bigint[])`);
+    params.push(groupIds);
     idx += 1;
   }
 
-  if (filters.condition) {
+  const offerConditions = toList(filters.condition);
+  if (offerConditions.length > 0) {
     conditions.push(`EXISTS (
       SELECT 1 FROM offers o2
       WHERE o2.card_id = c.id AND o2.is_active = true
-        AND o2.condition = $${idx}
+        AND o2.condition = ANY($${idx}::text[])
         AND (o2.stock_quantity - o2.reserved_quantity) > 0
     )`);
-    params.push(String(filters.condition));
+    params.push(offerConditions);
     idx += 1;
   }
 
@@ -56,7 +68,7 @@ function buildWhereClause(filters) {
     idx += 1;
   }
 
-  if (filters.inStockOnly !== false) {
+  if (String(filters.inStockOnly) !== 'false') {
     conditions.push('agg.total_available > 0');
   }
 
@@ -90,8 +102,8 @@ function buildOrderBy(sortBy, q) {
 }
 
 export async function searchCards(filters = {}, options = {}) {
-  const page = Math.max(1, toNumber(filters.page, 1));
-  const limit = Math.min(48, Math.max(1, toNumber(filters.limit, 24)));
+  const page = toPage(filters.page);
+  const limit = toLimit(filters.limit, 24, 48);
   const offset = (page - 1) * limit;
 
   const { conditions, params, idx: startIdx } = buildWhereClause(filters);
@@ -162,7 +174,9 @@ export async function searchCards(filters = {}, options = {}) {
     total,
     page,
     limit,
-    totalPages: Math.ceil(total / limit) || 1
+    totalPages: Math.ceil(total / limit) || 1,
+    hasNextPage: page * limit < total,
+    hasPrevPage: page > 1
   };
 }
 
@@ -185,7 +199,8 @@ export async function getSearchSuggestions(q, { limit = 8 } = {}) {
     id: row.id,
     slug: row.slug,
     name: row.name,
-    subtitle: row.tcg_group_name,
+    label: row.name,
+    category: row.tcg_group_name,
     image: row.image_url
   }));
 }

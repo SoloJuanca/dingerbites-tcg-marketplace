@@ -4,11 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Icon from '../Icon/Icon';
 import { trackSearch } from '../../lib/analytics';
-import { CATALOG_MODE_TCG, TCG_SLUG } from '../../lib/catalogFilters';
 import { buildCatalogUrl as buildCatalogNavigationUrl } from '../../lib/catalogNavigation';
 import styles from './HeaderSearchBar.module.css';
-
-const HEADER_TCG_VALUE = '__tcg__';
 
 export default function HeaderSearchBar() {
   const router = useRouter();
@@ -17,8 +14,8 @@ export default function HeaderSearchBar() {
   const inputRef = useRef(null);
   const hasLoadedFiltersRef = useRef(false);
   const isLoadingFiltersRef = useRef(false);
-  const [categories, setCategories] = useState([]);
-  const [categorySlug, setCategorySlug] = useState('');
+  const [games, setGames] = useState([]);
+  const [gameId, setGameId] = useState('');
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
@@ -33,11 +30,10 @@ export default function HeaderSearchBar() {
       const res = await fetch('/api/filters');
       if (!res.ok) return;
       const data = await res.json();
-      const list = Array.isArray(data.categories) ? data.categories : [];
-      setCategories(list.filter((c) => c?.slug && !c.parent_id && c.slug !== TCG_SLUG));
+      setGames(Array.isArray(data.tcgCategories) ? data.tcgCategories : []);
       hasLoadedFiltersRef.current = true;
     } catch {
-      // keep categories empty; we can retry on next focus/open
+      // keep games empty; we can retry on next focus/open
     } finally {
       isLoadingFiltersRef.current = false;
     }
@@ -48,13 +44,7 @@ export default function HeaderSearchBar() {
     const q = searchParams.get('q') || searchParams.get('search') || '';
     setQuery(q);
     if (pathname === '/catalog') {
-      const mode = searchParams.get('mode') || '';
-      if (mode === CATALOG_MODE_TCG) {
-        setCategorySlug(HEADER_TCG_VALUE);
-      } else {
-        const cat = searchParams.get('category') || '';
-        setCategorySlug(cat);
-      }
+      setGameId(searchParams.get('tcgCategoryId') || '');
     }
   }, [pathname, searchParams]);
 
@@ -71,11 +61,6 @@ export default function HeaderSearchBar() {
         setIsLoadingSuggestions(true);
         const params = new URLSearchParams();
         params.set('q', q);
-        if (categorySlug === HEADER_TCG_VALUE) {
-          params.set('mode', CATALOG_MODE_TCG);
-        } else if (categorySlug) {
-          params.set('category', categorySlug);
-        }
         const response = await fetch(`/api/search/suggestions?${params.toString()}`);
         if (!response.ok) return;
         const data = await response.json();
@@ -95,51 +80,12 @@ export default function HeaderSearchBar() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, categorySlug]);
+  }, [query]);
 
-  const buildCatalogUrl = useCallback(() => {
-    const updates = {
-      page: '1',
-      inStockOnly: 'true',
-      q: query.trim()
-    };
-
-    if (categorySlug === HEADER_TCG_VALUE) {
-      updates.mode = CATALOG_MODE_TCG;
-      updates.category = '';
-      updates.subcategory = '';
-    } else if (categorySlug) {
-      updates.category = categorySlug;
-      updates.mode = '';
-    } else {
-      updates.mode = '';
-      updates.category = '';
-    }
-
-    return buildCatalogNavigationUrl(updates, searchParams);
-  }, [categorySlug, query, searchParams]);
-
-  const buildSuggestionUrl = useCallback(
-    (suggestion) => {
-      const updates = {
-        page: '1',
-        inStockOnly: 'true',
-        q: suggestion.label
-      };
-
-      if (categorySlug === HEADER_TCG_VALUE) {
-        updates.mode = CATALOG_MODE_TCG;
-      } else if (categorySlug) {
-        updates.category = categorySlug;
-      }
-
-      if (suggestion.tcgCategoryId) updates.tcgCategoryId = suggestion.tcgCategoryId;
-      if (suggestion.tcgGroupId) updates.tcgGroupId = suggestion.tcgGroupId;
-
-      return buildCatalogNavigationUrl(updates, searchParams);
-    },
-    [categorySlug, searchParams]
-  );
+  const buildCatalogUrl = useCallback(() => buildCatalogNavigationUrl(
+    { page: '1', inStockOnly: 'true', q: query.trim(), tcgCategoryId: gameId, tcgGroupId: '' },
+    searchParams
+  ), [gameId, query, searchParams]);
 
   const goToCatalog = useCallback(() => {
     const trimmed = query.trim();
@@ -179,7 +125,7 @@ export default function HeaderSearchBar() {
         const selected = suggestions[activeIndex];
         setQuery(selected.label);
         trackSearch(selected.label);
-        router.push(buildSuggestionUrl(selected));
+        router.push(`/cards/${selected.slug}`);
         setSuggestions([]);
         return;
       }
@@ -202,21 +148,20 @@ export default function HeaderSearchBar() {
       >
         <div className={styles.bar}>
           <label className={styles.categoryLabel} htmlFor="header-search-category">
-            <span className={styles.visuallyHidden}>Categoría</span>
+            <span className={styles.visuallyHidden}>Juego</span>
             <select
               id="header-search-category"
               className={styles.categorySelect}
-              value={categorySlug}
+              value={gameId}
               onPointerDown={loadHeaderFiltersOnce}
               onFocus={loadHeaderFiltersOnce}
-              onChange={(e) => setCategorySlug(e.target.value)}
-              aria-label="Filtrar por categoría"
+              onChange={(e) => setGameId(e.target.value)}
+              aria-label="Filtrar por juego"
             >
-              <option value="">Todos los productos</option>
-              <option value={HEADER_TCG_VALUE}>TCG</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.slug}>
-                  {cat.name}
+              <option value="">Todos</option>
+              {games.map((game) => (
+                <option key={game.id} value={game.id}>
+                  {game.name}
                 </option>
               ))}
             </select>
@@ -234,10 +179,10 @@ export default function HeaderSearchBar() {
               loadHeaderFiltersOnce();
             }}
             onBlur={() => setIsFocused(false)}
-            placeholder="Buscar productos..."
+            placeholder="Buscar cartas..."
             autoComplete="off"
             enterKeyHint="search"
-            aria-label="Buscar productos"
+            aria-label="Buscar cartas"
             aria-autocomplete="list"
           />
 
@@ -265,18 +210,7 @@ export default function HeaderSearchBar() {
               onMouseDown={(ev) => {
                 ev.preventDefault();
                 trackSearch(trimmedQuery);
-                router.push(
-                  buildCatalogNavigationUrl(
-                    {
-                      page: '1',
-                      inStockOnly: 'true',
-                      q: trimmedQuery,
-                      mode: categorySlug === HEADER_TCG_VALUE ? CATALOG_MODE_TCG : '',
-                      category: categorySlug === HEADER_TCG_VALUE ? '' : categorySlug
-                    },
-                    searchParams
-                  )
-                );
+                router.push(buildCatalogUrl());
                 setSuggestions([]);
                 setActiveIndex(-1);
                 setIsFocused(false);
@@ -289,7 +223,7 @@ export default function HeaderSearchBar() {
           ) : (
             suggestions.map((suggestion, index) => (
               <button
-                key={`${suggestion.slug}-${suggestion.label}`}
+                key={suggestion.id}
                 type="button"
                 role="option"
                 aria-selected={index === activeIndex}
@@ -298,7 +232,7 @@ export default function HeaderSearchBar() {
                   ev.preventDefault();
                   setQuery(suggestion.label);
                   trackSearch(suggestion.label);
-                  router.push(buildSuggestionUrl(suggestion));
+                  router.push(`/cards/${suggestion.slug}`);
                   setSuggestions([]);
                   setActiveIndex(-1);
                   setIsFocused(false);

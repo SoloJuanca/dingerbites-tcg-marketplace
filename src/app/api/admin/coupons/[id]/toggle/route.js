@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../../../lib/auth';
-import { toggleCouponActive } from '../../../../../../lib/firebaseCoupons';
+import { updateCoupon } from '../../../../../../lib/db/coupons';
 import { jsonError } from '../../../../../../lib/security';
 
 export async function POST(request, { params }) {
@@ -17,7 +17,7 @@ export async function POST(request, { params }) {
     }
 
     const { id } = await params;
-    const updated = await toggleCouponActive(String(id), nextActive, admin.id);
+    const updated = await updateCoupon(id, { active: nextActive }, admin.id);
     if (!updated) {
       return jsonError('Coupon not found', 404, 'COUPON_NOT_FOUND');
     }

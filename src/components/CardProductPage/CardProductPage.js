@@ -2,7 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import toast from 'react-hot-toast';
 import { useCart } from '../../lib/CartContext';
+import { useAuth } from '../../lib/AuthContext';
+import ProductQuestions from '../ProductQuestions/ProductQuestions';
+import ProductReviews from '../ProductReviews/ProductReviews';
 import styles from './CardProductPage.module.css';
 
 function formatPrice(value) {
@@ -10,15 +14,16 @@ function formatPrice(value) {
 }
 
 export default function CardProductPage({ card }) {
-  const { addToCart } = useCart();
+  const { addToCartWithSync } = useCart();
+  const { user, apiRequest } = useAuth();
   const [quantities, setQuantities] = useState({});
 
   const platformOffers = (card.offers || []).filter((o) => o.is_platform);
   const vendorOffers = (card.offers || []).filter((o) => !o.is_platform);
 
-  function handleAdd(offer) {
-    const qty = Math.max(1, Number(quantities[offer.id] || 1));
-    addToCart({
+  async function handleAdd(offer) {
+    const qty = Math.max(1, Math.floor(Number(quantities[offer.id])) || 1);
+    const item = {
       id: offer.id,
       offer_id: offer.id,
       card_id: card.id,
@@ -27,13 +32,30 @@ export default function CardProductPage({ card }) {
       name: card.name,
       image: card.image_url,
       price: offer.price,
-      quantity: qty,
-      quantityToAdd: qty,
       vendor_name: offer.vendor_name,
       condition: offer.condition,
       finish: offer.finish,
       stock_quantity: offer.stock_quantity - offer.reserved_quantity
+    };
+    try {
+      await addToCartWithSync(item, user, apiRequest, qty);
+      toast.success('Carta agregada al carrito');
+    } catch (error) {
+      toast.error(error.message || 'No se pudo agregar al carrito');
+    }
+  }
+
+  async function handleStockAlert() {
+    if (!user) {
+      toast.error('Inicia sesión para que te avisemos');
+      return;
+    }
+    const response = await apiRequest('/api/users/stock-alerts', {
+      method: 'POST',
+      body: JSON.stringify({ productId: card.id })
     });
+    if (response.ok) toast.success('Te avisaremos cuando haya ofertas');
+    else toast.error('No se pudo crear el recordatorio');
   }
 
   function renderOffer(offer, highlight = false) {
@@ -88,9 +110,17 @@ export default function CardProductPage({ card }) {
         {platformOffers.map((offer) => renderOffer(offer, true))}
         {vendorOffers.map((offer) => renderOffer(offer))}
         {(!card.offers || card.offers.length === 0) && (
-          <p>No hay stock disponible en este momento.</p>
+          <div>
+            <p>No hay stock disponible en este momento.</p>
+            <button type="button" className={styles.button} onClick={handleStockAlert}>
+              Avísame cuando haya
+            </button>
+          </div>
         )}
       </section>
+
+      <ProductReviews productId={card.id} />
+      <ProductQuestions cardSlug={card.slug} />
     </main>
   );
 }

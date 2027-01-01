@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { storage } from './firebaseAdmin';
+import { getStorageBucket } from './firebaseStorage';
 
 // Default optimization target: a single ~1600px WebP per image is crisp on
 // retina at our largest render (banners ~1200px, product detail ~760px @2x)
@@ -27,7 +27,7 @@ function baseFileName(name) {
 // it can be served directly without per-request optimization (no Vercel image fees).
 export async function uploadImage(file, folder = 'products', options = {}) {
   try {
-    const bucket = storage.bucket();
+    const bucket = getStorageBucket();
     const originalBuffer = Buffer.from(await file.arrayBuffer());
 
     let outputBuffer = originalBuffer;
@@ -95,7 +95,7 @@ function extractPathFromUrl(url) {
 // Delete image from Firebase Storage
 export async function deleteImage(url) {
   try {
-    const bucket = storage.bucket();
+    const bucket = getStorageBucket();
     const pathname = extractPathFromUrl(url);
 
     if (!pathname) {
@@ -119,7 +119,7 @@ export async function deleteImage(url) {
 // List images from a folder
 export async function listImages(folder = 'products', limit = 100) {
   try {
-    const bucket = storage.bucket();
+    const bucket = getStorageBucket();
     const [files] = await bucket.getFiles({
       prefix: `${folder}/`,
       maxResults: limit

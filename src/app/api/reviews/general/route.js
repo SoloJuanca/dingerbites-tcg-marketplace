@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
-import { getGeneralReviews, createGeneralReview } from '../../../../lib/firebaseReviews';
-import { getOrderByReviewToken, setReviewTokenUsed } from '../../../../lib/firebaseOrders';
-import { getReviewLinkByToken } from '../../../../lib/firebaseReviewLinks';
-import { createFirstReviewCoupon } from '../../../../lib/firebaseCoupons';
+import { withTransaction } from '../../../../lib/db/index';
+import {
+  listGeneralReviews,
+  createGeneralReview,
+  getReviewLinkByToken,
+  consumeOrderReviewToken
+} from '../../../../lib/db/reviews';
+import { createFirstReviewCoupon } from '../../../../lib/db/coupons';
 import { hashPassword, generateToken } from '../../../../lib/auth';
-import { createUser, getUserByEmail } from '../../../../lib/firebaseUsers';
+import { createUser, getUserByEmail } from '../../../../lib/db/users';
 
 // GET /api/reviews/general - List general (in-person) reviews
 export async function GET(request) {
@@ -13,7 +17,7 @@ export async function GET(request) {
     const page = parseInt(searchParams.get('page')) || 1;
     const limit = parseInt(searchParams.get('limit')) || 20;
 
-    const result = await getGeneralReviews({ page, limit });
+    const result = await listGeneralReviews({ page, limit });
     return NextResponse.json(result);
   } catch (error) {
     console.error('Error fetching general reviews:', error);
@@ -48,37 +52,22 @@ export async function POST(request) {
       );
     }
 
-    if (!author_name || !rating || !comment) {
+    if (!author_name?.trim() || !rating || !comment?.trim()) {
       return NextResponse.json(
         { error: 'Nombre, calificación y comentario son requeridos' },
         { status: 400 }
       );
     }
 
-    if (rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json(
         { error: 'La calificación debe ser entre 1 y 5' },
         { status: 400 }
       );
     }
 
-    let orderId = null;
     let reviewLinkId = null;
-    let userId = null;
-    let userData = null;
-    let couponAssigned = false;
-
-    // Order token (one-time use)
-    if (token && token.trim()) {
-      const order = await getOrderByReviewToken(token.trim());
-      if (!order) {
-        return NextResponse.json(
-          { error: 'Este enlace no es válido o ya fue utilizado.' },
-          { status: 400 }
-        );
-      }
-      orderId = order.id;
-    }
+    let newUser = null;
 
     // Admin review link (reusable)
     if (linkToken && linkToken.trim()) {
@@ -121,69 +110,61 @@ export async function POST(request) {
           { status: 409 }
         );
       }
-      const passwordHash = await hashPassword(password);
-      const newUser = await createUser({
-        email: email.toLowerCase(),
-        password_hash: passwordHash,
+      newUser = {
+        email,
+        password_hash: await hashPassword(password),
         first_name: firstName,
-        last_name: lastName,
-        phone: null,
-        is_active: true,
-        is_verified: false,
-        is_admin: false,
-        role: 'user'
-      });
-      if (!newUser) {
-        return NextResponse.json(
-          { error: 'Error al crear la cuenta.' },
-          { status: 500 }
-        );
-      }
-      userId = newUser.id;
-      const { password_hash, ...safeUser } = newUser;
-      userData = safeUser;
-
-      const coupon = await createFirstReviewCoupon(userId);
-      if (coupon) {
-        couponAssigned = true;
-      }
+        last_name: lastName
+      };
     }
 
-    const review = await createGeneralReview({
-      author_name,
-      rating,
-      comment,
-      image_url: image_url || null,
-      location: location || null,
-      order_id: orderId,
-      review_link_id: reviewLinkId,
-      user_id: userId
+    // Account, coupon, one-time link and review are saved together or not at all.
+    const { review, user } = await withTransaction(async (client) => {
+      const orderId = token?.trim() ? await consumeOrderReviewToken(client, token.trim()) : null;
+      if (token?.trim() && !orderId) return {};
+
+      const createdUser = newUser ? await createUser(newUser, client) : null;
+      if (createdUser) await createFirstReviewCoupon(client, createdUser.id);
+
+      const createdReview = await createGeneralReview(client, {
+        author_name,
+        rating,
+        comment,
+        image_url,
+        location,
+        order_id: orderId,
+        review_link_id: reviewLinkId,
+        user_id: createdUser?.id
+      });
+      return { review: createdReview, user: createdUser };
     });
 
-    if (orderId) {
-      await setReviewTokenUsed(orderId);
+    if (!review) {
+      return NextResponse.json(
+        { error: 'Este enlace no es válido o ya fue utilizado.' },
+        { status: 400 }
+      );
     }
 
-    const response = {
-      success: true,
-      review,
-      message: '¡Gracias! Tu reseña se ha publicado.'
-    };
-    if (userData) {
-      response.user = userData;
-      response.token = generateToken({ id: userData.id, email: userData.email, first_name: userData.first_name, last_name: userData.last_name, role: userData.role });
-      response.couponAssigned = couponAssigned;
-      if (couponAssigned) {
-        response.message = '¡Gracias! Tu reseña se ha publicado. Tu cupón del 5% está en tu perfil.';
-      }
-    }
-
-    return NextResponse.json(response, { status: 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        review,
+        ...(user ? { user, token: generateToken(user), couponAssigned: true } : {}),
+        message: user
+          ? '¡Gracias! Tu reseña se ha publicado. Tu cupón del 5% está en tu perfil.'
+          : '¡Gracias! Tu reseña se ha publicado.'
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('Error creating general review:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to create review' },
-      { status: 500 }
-    );
+    if (error.code === '23505') {
+      return NextResponse.json(
+        { error: 'Ya existe una cuenta con este email. Inicia sesión.' },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json({ error: 'No se pudo guardar la reseña' }, { status: 500 });
   }
 }

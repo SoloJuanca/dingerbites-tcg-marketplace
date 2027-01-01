@@ -1,45 +1,17 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../lib/auth';
-import { listOrdersAdmin } from '../../../../lib/firebaseOrders';
+import { listOrders } from '../../../../lib/db/orders';
 
-// GET /api/admin/orders - Get orders with admin features (admin only)
+// GET /api/admin/orders?page&limit&status&search&dateFrom&dateTo
 export async function GET(request) {
   try {
     const admin = await authenticateAdmin(request);
-    if (!admin) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    if (!admin) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
-    const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page')) || 1;
-    const limit = parseInt(searchParams.get('limit')) || 20;
-    const search = searchParams.get('search') || '';
-    const status = searchParams.get('status') || '';
-    const dateFrom = searchParams.get('dateFrom') || '';
-    const dateTo = searchParams.get('dateTo') || '';
-    const payment_method = searchParams.get('payment_method') || '';
-    const created_by = searchParams.get('created_by') || '';
-
-    const result = await listOrdersAdmin({
-      page,
-      limit,
-      search,
-      status,
-      dateFrom,
-      dateTo,
-      payment_method,
-      created_by
-    });
-
-    return NextResponse.json(result);
+    const { userId: _ignored, ...filters } = Object.fromEntries(new URL(request.url).searchParams);
+    return NextResponse.json(await listOrders(filters));
   } catch (error) {
     console.error('Error fetching orders:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch orders' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'No se pudieron cargar los pedidos' }, { status: 500 });
   }
 }

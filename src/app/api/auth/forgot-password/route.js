@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { randomBytes, createHash } from 'crypto';
-import { getUserByEmail, setPasswordResetToken } from '../../../../lib/firebaseUsers';
+import { getUserByEmail, setPasswordResetToken } from '../../../../lib/db/users';
 import { sendPasswordResetEmail } from '../../../../lib/emailService';
 import { getRequestMeta, normalizeEmail } from '../../../../lib/security';
 import { checkRateLimit } from '../../../../lib/rateLimit';

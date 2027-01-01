@@ -124,10 +124,10 @@ export default function StockAlerts({ alerts }) {
 
             <div className={styles.alertActions}>
               <Link 
-                href={`/admin/products/${alert.product_id}/edit`}
+                href={`/cards/${alert.slug}`}
                 className={styles.actionButton}
               >
-                Editar
+                Ver
               </Link>
             </div>
           </div>

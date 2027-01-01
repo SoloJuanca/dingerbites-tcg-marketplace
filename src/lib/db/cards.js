@@ -80,3 +80,11 @@ export async function getCardWithOffers(slugOrId) {
 
   return { ...card, offers };
 }
+
+export async function listCardSlugs(limit) {
+  const { rows } = await query(
+    'SELECT slug, updated_at FROM cards WHERE is_active ORDER BY updated_at DESC LIMIT $1',
+    [limit]
+  );
+  return rows;
+}

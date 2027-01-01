@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../lib/auth';
-import { createReviewLink, listReviewLinks } from '../../../../lib/firebaseReviewLinks';
+import { createReviewLink, listReviewLinks } from '../../../../lib/db/reviews';
 
 // GET /api/reviews/links - List review links (admin only)
 export async function GET(request) {
@@ -26,8 +26,8 @@ export async function POST(request) {
     }
     const body = await request.json().catch(() => ({}));
     const { label } = body;
-    const link = await createReviewLink({ label, created_by: user.id });
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl?.origin || '';
+    const link = await createReviewLink({ label, createdBy: user.id });
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || request.nextUrl?.origin || '';
     const reviewUrl = `${baseUrl}/agregar-resena?link=${link.token}`;
     return NextResponse.json({
       link: { ...link, url: reviewUrl },

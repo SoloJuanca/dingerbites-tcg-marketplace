@@ -8,11 +8,8 @@ export default function OrdersToolbar({
   onFilterChange,
   sortBy,
   onSortChange,
-  viewMode,
-  onViewModeChange,
-  effectiveStatuses,
+  statuses,
   orders,
-  getStatusColor,
 }) {
   const [localSearch, setLocalSearch] = useState(filters.search);
   const debounceRef = useRef(null);
@@ -35,11 +32,11 @@ export default function OrdersToolbar({
 
   const statusCounts = {};
   let totalCount = orders.length;
-  effectiveStatuses.forEach((s) => {
-    statusCounts[s.name || s.id] = 0;
+  statuses.forEach((s) => {
+    statusCounts[s.id] = 0;
   });
   orders.forEach((o) => {
-    const key = o.status_name || o.status_id;
+    const key = o.status_name;
     if (key && statusCounts[key] !== undefined) {
       statusCounts[key]++;
     }
@@ -89,24 +86,6 @@ export default function OrdersToolbar({
             <option value="lowest">Menor monto</option>
           </select>
 
-          <div className={styles.viewToggle}>
-            <button
-              className={`${styles.viewToggleBtn} ${viewMode === 'table' ? styles.viewToggleBtnActive : ''}`}
-              onClick={() => onViewModeChange('table')}
-              title="Vista tabla"
-              aria-label="Vista tabla"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>table_rows</span>
-            </button>
-            <button
-              className={`${styles.viewToggleBtn} ${viewMode === 'kanban' ? styles.viewToggleBtnActive : ''}`}
-              onClick={() => onViewModeChange('kanban')}
-              title="Vista kanban"
-              aria-label="Vista kanban"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>view_kanban</span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -118,8 +97,8 @@ export default function OrdersToolbar({
           Todos
           <span className={styles.pillCount}>{totalCount}</span>
         </button>
-        {effectiveStatuses.map((s) => {
-          const key = s.name || s.id;
+        {statuses.map((s) => {
+          const key = s.id;
           const count = statusCounts[key] || 0;
           const isActive = filters.status === key;
           return (

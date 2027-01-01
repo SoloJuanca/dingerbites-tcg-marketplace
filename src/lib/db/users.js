@@ -1,4 +1,4 @@
-import { query, mapRow } from './index';
+import { query, mapRow, isUuid, toPage, toLimit, buildPagination } from './index';
 
 function formatUser(row) {
   if (!row) return null;
@@ -20,6 +20,7 @@ function formatUser(row) {
 }
 
 export async function getUserById(id) {
+  if (!isUuid(id)) return null;
   const { rows } = await query('SELECT * FROM users WHERE id = $1', [id]);
   return formatUser(mapRow(rows[0]));
 }
@@ -34,8 +35,8 @@ export async function getUserByEmail(email) {
   return { ...formatUser(row), password_hash: row.password_hash };
 }
 
-export async function createUser(data) {
-  const { rows } = await query(
+export async function createUser(data, client = { query }) {
+  const { rows } = await client.query(
     `INSERT INTO users (email, password_hash, first_name, last_name, phone, role, is_active, is_verified, terms_accepted_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING *`,
@@ -84,10 +85,78 @@ export async function updateUser(id, updates) {
   return formatUser(rows[0]);
 }
 
-export async function listUsers({ limit = 50, offset = 0 } = {}) {
-  const { rows } = await query(
-    'SELECT * FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2',
-    [limit, offset]
+const USER_SORT_FIELDS = ['created_at', 'last_login_at', 'email', 'first_name', 'last_name'];
+const USER_STATUS_FILTERS = {
+  active: 'is_active',
+  inactive: 'NOT is_active',
+  verified: 'is_verified',
+  unverified: 'NOT is_verified'
+};
+
+export async function listUsersAdmin(options = {}) {
+  const page = toPage(options.page);
+  const limit = toLimit(options.limit);
+  const sortBy = USER_SORT_FIELDS.includes(options.sortBy) ? options.sortBy : 'created_at';
+  const sortOrder = String(options.sortOrder).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+  const conditions = [USER_STATUS_FILTERS[options.status] || 'true'];
+  const params = [];
+  const search = String(options.search || '').trim();
+  if (search) {
+    params.push(`%${search}%`);
+    conditions.push("(email || ' ' || first_name || ' ' || last_name) ILIKE $1");
+  }
+  const where = `WHERE ${conditions.join(' AND ')}`;
+
+  const [list, totals] = await Promise.all([
+    query(
+      `SELECT * FROM users ${where}
+       ORDER BY ${sortBy} ${sortOrder} NULLS LAST, id
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, limit, (page - 1) * limit]
+    ),
+    query(
+      `SELECT COUNT(*) AS total_users,
+              COUNT(*) FILTER (WHERE is_active) AS active_users,
+              COUNT(*) FILTER (WHERE is_verified) AS verified_users,
+              COUNT(*) FILTER (WHERE last_login_at >= NOW() - INTERVAL '30 days') AS recent_users
+       FROM users ${where}`,
+      params
+    )
+  ]);
+
+  const stats = totals.rows[0];
+  return {
+    users: list.rows.map(formatUser),
+    pagination: buildPagination(stats.total_users, page, limit),
+    stats
+  };
+}
+
+export async function setPasswordResetToken(userId, { tokenHash, expiresAt }) {
+  await query(
+    `UPDATE users SET reset_password_token_hash = $2, reset_password_expires_at = $3, updated_at = NOW()
+     WHERE id = $1`,
+    [userId, tokenHash, expiresAt]
   );
-  return rows.map(formatUser);
+}
+
+const VALID_RESET_TOKEN = `reset_password_token_hash = $1
+  AND reset_password_expires_at > NOW() AND is_active`;
+
+export async function getUserByResetTokenHash(tokenHash) {
+  const { rows } = await query(`SELECT * FROM users WHERE ${VALID_RESET_TOKEN}`, [tokenHash]);
+  return formatUser(rows[0]);
+}
+
+/** Changes the password and burns the token in one statement, so a link works only once. */
+export async function resetPasswordWithToken(tokenHash, newPasswordHash) {
+  const { rows } = await query(
+    `UPDATE users SET password_hash = $2, reset_password_token_hash = NULL,
+       reset_password_expires_at = NULL, updated_at = NOW()
+     WHERE ${VALID_RESET_TOKEN}
+     RETURNING *`,
+    [tokenHash, newPasswordHash]
+  );
+  return formatUser(rows[0]);
 }

@@ -120,7 +120,7 @@ export function generateAdminEmailContent(orderData) {
     itemsHtml += '<tbody>';
     
     items.forEach(item => {
-      const productUrl = item.product_slug ? `${baseUrl}/catalog/${item.product_slug}` : '#';
+      const productUrl = item.product_slug ? `${baseUrl}/cards/${item.product_slug}` : '#';
       const hasImage = item.product_image && item.product_image.trim() !== '';
       
       itemsHtml += `<tr>
@@ -536,7 +536,7 @@ export async function sendOrderNotifications(orderData) {
 
 export function generateBackInStockEmailContent({ customerName, product }) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
-  const productUrl = product?.slug ? `${baseUrl}/catalog/${product.slug}` : baseUrl;
+  const productUrl = product?.slug ? `${baseUrl}/cards/${product.slug}` : baseUrl;
   const productImage = product?.image || '';
   const productPrice =
     product?.price != null
@@ -607,7 +607,7 @@ export async function sendBackInStockNotification({ email, name, product }) {
 
 export function generateAdminQuestionEmailContent({ productName, productSlug, question, customerName, adminUrl }) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
-  const productUrl = productSlug ? `${baseUrl}/catalog/${productSlug}` : baseUrl;
+  const productUrl = productSlug ? `${baseUrl}/cards/${productSlug}` : baseUrl;
 
   return `
     <!DOCTYPE html>
@@ -636,7 +636,7 @@ export function generateAdminQuestionEmailContent({ productName, productSlug, qu
 
 export function generateUserQuestionAnsweredEmailContent({ customerName, productName, productSlug, question, answer }) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
-  const productUrl = productSlug ? `${baseUrl}/catalog/${productSlug}` : baseUrl;
+  const productUrl = productSlug ? `${baseUrl}/cards/${productSlug}` : baseUrl;
 
   return `
     <!DOCTYPE html>

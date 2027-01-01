@@ -27,7 +27,7 @@ export default function CartItems() {
       }
     } catch (error) {
       console.error('Error updating cart:', error);
-      toast.error('Error al actualizar el carrito');
+      toast.error(error.message || 'Error al actualizar el carrito');
     }
   };
 
@@ -54,11 +54,14 @@ export default function CartItems() {
           return (
             <div key={item.id} className={styles.cartItem}>
               <div className={styles.itemImage}>
-                <img src={item.image} alt={item.name} />
+                {item.image && <img src={item.image} alt={item.name} />}
               </div>
               
               <div className={styles.itemDetails}>
                 <h3 className={styles.itemName}>{item.name}</h3>
+                {item.vendor_name && (
+                  <p>{[item.vendor_name, item.condition, item.finish].filter(Boolean).join(' · ')}</p>
+                )}
                 <p className={styles.itemPrice}>{formatPrice(item.price)}</p>
               </div>
               

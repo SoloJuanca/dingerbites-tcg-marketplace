@@ -15,7 +15,7 @@ function formatDate(dateString) {
   });
 }
 
-export default function ProductQuestions({ productId, productSlug }) {
+export default function ProductQuestions({ cardSlug }) {
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -25,7 +25,7 @@ export default function ProductQuestions({ productId, productSlug }) {
   const pathname = usePathname();
 
   const loadQuestions = async () => {
-    if (!productSlug) {
+    if (!cardSlug) {
       setQuestions([]);
       setLoading(false);
       return;
@@ -33,7 +33,7 @@ export default function ProductQuestions({ productId, productSlug }) {
 
     try {
       setLoading(true);
-      const response = await fetch(`/api/products/${encodeURIComponent(productSlug)}/questions`, {
+      const response = await fetch(`/api/cards/${encodeURIComponent(cardSlug)}/questions`, {
         cache: 'no-store'
       });
       if (!response.ok) {
@@ -51,7 +51,7 @@ export default function ProductQuestions({ productId, productSlug }) {
 
   useEffect(() => {
     loadQuestions();
-  }, [productSlug]);
+  }, [cardSlug]);
 
   const handleSubmitQuestion = async (event) => {
     event.preventDefault();
@@ -62,14 +62,14 @@ export default function ProductQuestions({ productId, productSlug }) {
     }
 
     if (!isAuthenticated) {
-      const redirect = pathname || (productSlug ? `/catalog/${productSlug}` : '/catalog');
+      const redirect = pathname || `/cards/${cardSlug}`;
       router.push(`/auth/login?redirect=${encodeURIComponent(redirect)}`);
       return;
     }
 
     try {
       setSubmitting(true);
-      const response = await apiRequest(`/api/products/${encodeURIComponent(productSlug)}/questions`, {
+      const response = await apiRequest(`/api/cards/${encodeURIComponent(cardSlug)}/questions`, {
         method: 'POST',
         body: JSON.stringify({ question: content })
       });
@@ -95,7 +95,7 @@ export default function ProductQuestions({ productId, productSlug }) {
 
       <form className={styles.form} onSubmit={handleSubmitQuestion}>
         <label htmlFor="product-question-input" className={styles.label}>
-          Haz una pregunta sobre este producto
+          Haz una pregunta sobre esta carta
         </label>
         <textarea
           id="product-question-input"
@@ -103,14 +103,14 @@ export default function ProductQuestions({ productId, productSlug }) {
           rows={4}
           value={questionText}
           onChange={(event) => setQuestionText(event.target.value)}
-          placeholder="Ejemplo: ¿Este producto incluye garantía?"
+          placeholder="Ejemplo: ¿Esta carta está en español?"
           maxLength={500}
           disabled={submitting}
         />
         <div className={styles.formFooter}>
           <span className={styles.helperText}>
             {isAuthenticated
-              ? 'Solo el vendedor puede responder preguntas.'
+              ? 'Responde el equipo de Dingerbites.'
               : 'Inicia sesión para poder publicar una pregunta.'}
           </span>
           <button type="submit" className={styles.submitButton} disabled={submitting}>
@@ -122,7 +122,7 @@ export default function ProductQuestions({ productId, productSlug }) {
       {loading ? (
         <div className={styles.state}>Cargando preguntas...</div>
       ) : questions.length === 0 ? (
-        <div className={styles.state}>Aún no hay preguntas respondidas para este producto.</div>
+        <div className={styles.state}>Aún no hay preguntas respondidas sobre esta carta.</div>
       ) : (
         <div className={styles.list}>
           {questions.map((item) => (

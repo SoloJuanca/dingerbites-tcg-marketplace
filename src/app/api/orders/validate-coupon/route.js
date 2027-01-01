@@ -1,104 +1,68 @@
 import { NextResponse } from 'next/server';
 import { authenticateUser } from '../../../../lib/auth';
-import { validateCoupon } from '../../../../lib/firebaseCoupons';
-import { buildPricedOrderItems, buildPricedServiceItems, computeSubtotal } from '../../../../lib/orderPricing';
+import { validateCoupon } from '../../../../lib/db/coupons';
 import { getRequestMeta, jsonError, normalizeEmail } from '../../../../lib/security';
 import { checkRateLimit } from '../../../../lib/rateLimit';
 import { logSecurityEvent } from '../../../../lib/auditLog';
 
-// POST /api/orders/validate-coupon - Validate coupon for checkout
+// POST /api/orders/validate-coupon - { code, customer_email, items: [{ offer_id, quantity }] }
 export async function POST(request) {
   try {
-    const requestMeta = getRequestMeta(request);
-    const body = await request.json().catch(() => ({}));
-    const { code, customer_email, items = [], service_items = [] } = body || {};
-    if (!code || typeof code !== 'string' || !code.trim()) {
-      return jsonError('Código de cupón requerido', 400, 'COUPON_CODE_REQUIRED');
-    }
-
+    const meta = getRequestMeta(request);
     const user = await authenticateUser(request);
-    const userId = user ? user.id : null;
-    const normalizedEmail = normalizeEmail(customer_email || user?.email || '');
+    const body = await request.json().catch(() => ({}));
+    const code = String(body.code || '').trim();
+    // A signed-in customer always uses their own email, whatever the form says.
+    const email = normalizeEmail(user?.email || body.customer_email);
 
-    const rateLimitResult = checkRateLimit({
+    const rateLimit = checkRateLimit({
       routeKey: 'orders:validate-coupon',
-      ip: requestMeta.ip,
-      userId: userId || null,
-      email: normalizedEmail || null,
+      ip: meta.ip,
+      userId: user?.id || null,
+      email: email || null,
       limit: 12,
       windowMs: 60 * 1000
     });
-    if (!rateLimitResult.allowed) {
-      return jsonError('Too many coupon validation requests', 429, 'RATE_LIMITED', {
-        retry_after_ms: rateLimitResult.retryAfterMs
+    if (!rateLimit.allowed) {
+      return jsonError('Demasiados intentos. Intenta más tarde.', 429, 'RATE_LIMITED', {
+        retry_after_ms: rateLimit.retryAfterMs
       });
     }
+    if (!code) return jsonError('Código de cupón requerido', 400, 'COUPON_CODE_REQUIRED');
+    if (!email) return jsonError('Se requiere correo para validar cupón', 400, 'CUSTOMER_EMAIL_REQUIRED');
 
-    if (!normalizedEmail) {
-      return jsonError('Se requiere correo para validar cupón', 400, 'CUSTOMER_EMAIL_REQUIRED');
-    }
-
-    const pricedItems = await buildPricedOrderItems(items);
-    const pricedServiceItems = await buildPricedServiceItems(service_items);
-    const subtotal = computeSubtotal(pricedItems, pricedServiceItems);
-
-    if (subtotal <= 0) {
-      return jsonError('No hay artículos válidos para validar cupón', 400, 'EMPTY_CHECKOUT');
-    }
-
-    const result = await validateCoupon({
-      code: code.trim(),
-      userId,
-      customerEmail: normalizedEmail,
-      items: pricedItems,
-      orderSubtotal: subtotal
+    const coupon = await validateCoupon({
+      code,
+      userId: user?.id || null,
+      customerEmail: email,
+      lines: Array.isArray(body.items) ? body.items : []
     });
-
-    if (!result) {
-      await logSecurityEvent({
-        event_type: 'COUPON_VALIDATE',
-        result: 'rejected',
-        actor_user_id: userId || null,
-        actor_email: normalizedEmail || null,
-        ip: requestMeta.ip,
-        user_agent: requestMeta.userAgent,
-        request_id: requestMeta.requestId,
-        details: { code: String(code || '').trim().toUpperCase() }
-      });
-      return NextResponse.json(
-        { error: 'Cupón no válido, expirado o ya utilizado' },
-        { status: 400 }
-      );
-    }
 
     await logSecurityEvent({
       event_type: 'COUPON_VALIDATE',
-      result: 'accepted',
-      actor_user_id: userId || null,
-      actor_email: normalizedEmail || null,
-      target_coupon_id: result.id,
-      ip: requestMeta.ip,
-      user_agent: requestMeta.userAgent,
-      request_id: requestMeta.requestId,
-      details: {
-        code: result.code,
-        discount_amount: result.discount_amount
-      }
+      result: coupon ? 'accepted' : 'rejected',
+      actor_user_id: user?.id || null,
+      actor_email: email,
+      ip: meta.ip,
+      user_agent: meta.userAgent,
+      request_id: meta.requestId,
+      details: { code: code.toUpperCase(), discount_amount: coupon?.discount_amount }
     });
 
+    if (!coupon) return jsonError('Cupón no válido, expirado o ya utilizado', 400, 'COUPON_REJECTED');
     return NextResponse.json({
       valid: true,
       coupon: {
-        id: result.id,
-        code: result.code,
-        type: result.discount_type,
-        value: result.discount_value,
-        discount_amount: result.discount_amount,
-        eligible_subtotal: result.eligible_subtotal
+        id: coupon.id,
+        code: coupon.code,
+        type: coupon.discount_type,
+        value: coupon.discount_value,
+        discount_amount: coupon.discount_amount,
+        eligible_subtotal: coupon.eligible_subtotal
       }
     });
   } catch (error) {
     console.error('Error validating coupon:', error);
-    return NextResponse.json({ error: 'Error al validar cupón' }, { status: 500 });
+    return jsonError('Error al validar cupón', 500);
   }
 }

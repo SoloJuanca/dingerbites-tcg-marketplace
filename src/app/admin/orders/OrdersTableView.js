@@ -9,7 +9,6 @@ export default function OrdersTableView({
   loading,
   pagination,
   onPageChange,
-  onStatusModalOpen,
   getStatusColor,
   getStatusLabel,
   formatCurrency,
@@ -28,8 +27,6 @@ export default function OrdersTableView({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  console.log("orders", orders);
 
   const toggleMenu = (orderId, e) => {
     e.stopPropagation();
@@ -139,17 +136,6 @@ export default function OrdersTableView({
                       >
                         <span className="material-symbols-outlined" style={{ fontSize: 16 }}>visibility</span>
                         Ver detalles
-                      </button>
-                      <div className={styles.menuDivider} />
-                      <button
-                        className={styles.menuItem}
-                        onClick={() => {
-                          onStatusModalOpen(order);
-                          setOpenMenuId(null);
-                        }}
-                      >
-                        <span className="material-symbols-outlined" style={{ fontSize: 16 }}>sync</span>
-                        Cambiar estado
                       </button>
                     </div>
                   )}

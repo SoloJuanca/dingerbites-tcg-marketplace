@@ -429,7 +429,6 @@ function ProfileContent() {
                 <h2 className={styles.sectionTitle}>Mi Lista de Deseos</h2>
                 {wishlistItems.length > 0 ? (
                   <div className={styles.wishlistGrid}>
-                    {console.log(wishlistItems)}
                     {wishlistItems.map(item => (
                       <ProductCard
                         key={item.id}
@@ -437,9 +436,9 @@ function ProfileContent() {
                           id: item.id,
                           slug: item.slug,
                           name: item.name,
-                          description: item.description,
                           price: item.price,
-                          image: item.image
+                          image: item.image || item.image_url,
+                          stock_quantity: item.stock_quantity
                         }}
                       />
                     ))}
@@ -563,7 +562,7 @@ function ProfileContent() {
                     {stockAlerts.map((alert) => (
                       <div key={alert.id} className={styles.stockAlertCard}>
                         <div className={styles.stockAlertInfo}>
-                          <Link href={`/catalog/${alert.product?.slug || ''}`} className={styles.stockAlertName}>
+                          <Link href={`/cards/${alert.product?.slug || ''}`} className={styles.stockAlertName}>
                             {alert.product?.name || 'Producto'}
                           </Link>
                           <p className={styles.stockAlertMeta}>

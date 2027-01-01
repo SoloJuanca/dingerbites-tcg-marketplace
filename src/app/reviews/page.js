@@ -1,7 +1,7 @@
 import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
 import ReviewsList from '../../components/ReviewsList/ReviewsList';
-import { getGeneralReviews } from '../../lib/firebaseReviews';
+import { listGeneralReviews } from '../../lib/db/reviews';
 import styles from './reviews.module.css';
 
 export const revalidate = 0;
@@ -18,7 +18,7 @@ export default async function ReviewsPage() {
   let pagination = { total: 0, totalPages: 0, currentPage: 1, hasNextPage: false };
 
   try {
-    const result = await getGeneralReviews({ page: 1, limit: PAGE_SIZE, approvedOnly: true });
+    const result = await listGeneralReviews({ page: 1, limit: PAGE_SIZE });
     initialReviews = Array.isArray(result?.reviews) ? result.reviews : [];
     pagination = result?.pagination || pagination;
   } catch (error) {

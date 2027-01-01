@@ -1,87 +1,52 @@
 import { NextResponse } from 'next/server';
-import { getReviews, createReview } from '../../../lib/firebaseReviews';
+import { authenticateUser } from '../../../lib/auth';
+import { listCardReviews, createCardReview } from '../../../lib/db/reviews';
 
-// GET /api/reviews - Get reviews with filters
+// GET /api/reviews?productId=<card id>
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const productId = searchParams.get('productId');
-    const serviceId = searchParams.get('serviceId');
-    const userId = searchParams.get('userId');
-    const rating = searchParams.get('rating');
-    const page = parseInt(searchParams.get('page')) || 1;
-    const limit = parseInt(searchParams.get('limit')) || 10;
-
-    const result = await getReviews({
-      productId: productId || undefined,
-      serviceId: serviceId || undefined,
-      userId: userId || undefined,
-      rating: rating || undefined,
-      page,
-      limit
+    const result = await listCardReviews({
+      cardId: searchParams.get('productId'),
+      rating: searchParams.get('rating'),
+      page: searchParams.get('page'),
+      limit: searchParams.get('limit')
     });
-
     return NextResponse.json(result);
   } catch (error) {
     console.error('Error fetching reviews:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch reviews' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'No se pudieron cargar las reseñas' }, { status: 500 });
   }
 }
 
-// POST /api/reviews - Create new review
+// POST /api/reviews - The author is always the signed-in user
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { userId, productId, serviceId, rating, title, comment } = body;
+    const user = await authenticateUser(request);
+    if (!user) return NextResponse.json({ error: 'Inicia sesión para reseñar' }, { status: 401 });
 
-    if (!userId || !rating || (!productId && !serviceId)) {
-      return NextResponse.json(
-        { error: 'User ID, rating, and product ID or service ID are required' },
-        { status: 400 }
-      );
+    const body = await request.json().catch(() => ({}));
+    const rating = Number(body.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return NextResponse.json({ error: 'La calificación debe ser entre 1 y 5' }, { status: 400 });
     }
 
-    if (rating < 1 || rating > 5) {
-      return NextResponse.json(
-        { error: 'Rating must be between 1 and 5' },
-        { status: 400 }
-      );
-    }
-
-    const review = await createReview({
-      userId,
-      productId,
-      serviceId,
+    const review = await createCardReview({
+      cardId: body.productId,
+      userId: user.id,
       rating,
-      title,
-      comment
+      title: body.title,
+      comment: body.comment
     });
-
-    return NextResponse.json(
-      {
-        success: true,
-        review,
-        message: 'Review submitted successfully'
-      },
-      { status: 201 }
-    );
+    if (review === 'not_found') {
+      return NextResponse.json({ error: 'Carta no encontrada' }, { status: 404 });
+    }
+    if (review === 'exists') {
+      return NextResponse.json({ error: 'Ya reseñaste esta carta' }, { status: 409 });
+    }
+    return NextResponse.json({ success: true, review }, { status: 201 });
   } catch (error) {
     console.error('Error creating review:', error);
-    if (error.message === 'User not found') {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-    if (error.message === 'Product not found' || error.message === 'Service not found') {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-    if (error.message?.includes('already reviewed')) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
-    }
-    return NextResponse.json(
-      { error: 'Failed to create review' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'No se pudo guardar la reseña' }, { status: 500 });
   }
 }
