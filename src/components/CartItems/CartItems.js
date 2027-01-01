@@ -60,7 +60,7 @@ export default function CartItems() {
               <div className={styles.itemDetails}>
                 <h3 className={styles.itemName}>{item.name}</h3>
                 {item.vendor_name && (
-                  <p>{[item.vendor_name, item.condition, item.finish].filter(Boolean).join(' · ')}</p>
+                  <p>{[item.vendor_name, item.condition, item.printing].filter(Boolean).join(' · ')}</p>
                 )}
                 <p className={styles.itemPrice}>{formatPrice(item.price)}</p>
               </div>

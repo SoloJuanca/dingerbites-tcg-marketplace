@@ -23,7 +23,7 @@ export default function VendorListingsPage() {
             <article key={offer.id} className={styles.listItem}>
               <div>
                 <strong>{offer.card_name}</strong>
-                <p>{offer.condition} · {offer.finish} · Stock: {offer.stock_quantity}</p>
+                <p>{offer.condition} · {offer.printing} · Stock: {offer.stock_quantity}</p>
               </div>
               <strong>${Number(offer.price).toFixed(2)} MXN</strong>
             </article>

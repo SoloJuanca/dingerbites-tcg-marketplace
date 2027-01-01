@@ -66,7 +66,7 @@ export async function POST(request) {
         card_name: line.card_name || 'TCG Card',
         condition: offer.condition,
         language: offer.language,
-        finish: offer.finish,
+        finish: offer.printing,
         quantity: line.quantity,
         unit_price: offer.price,
         line_total: lineTotal
