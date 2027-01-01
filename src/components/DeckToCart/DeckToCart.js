@@ -17,8 +17,8 @@ const CONDITIONS = [
 
 const MISSING = {
   unknown_card: 'No encontramos esta carta en el catálogo. Revisa el nombre o el número.',
-  worse_condition: 'Solo hay más en peor condición.',
-  no_stock: 'Nadie tiene más a la venta.'
+  worse_condition: 'Solo la venden en peor condición.',
+  no_stock: 'Nadie la tiene a la venta.'
 };
 
 const formatPrice = (value) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
@@ -161,7 +161,9 @@ export default function DeckToCart({ game, list, disabled = false }) {
                   )}
                   {line.missingReason && (
                     <p className={styles.warning}>
-                      {line.found > 0 && `Faltan ${line.quantity - line.found}. `}{MISSING[line.missingReason]}
+                      {line.found > 0
+                        ? `Encontramos ${line.found} de ${line.quantity}${line.missingReason === 'worse_condition' ? '; las demás están en peor condición' : ''}.`
+                        : MISSING[line.missingReason]}
                     </p>
                   )}
                 </div>
