@@ -70,6 +70,14 @@ Los compradores solo ven la vista `sellable_offers`: ofertas de Dingerbites o de
 
 La confirmación del correo solo se exige para vender. Necesita `BREVO_API_KEY`, y `ADMIN_EMAIL` recibe el aviso de cada solicitud.
 
+## Decks
+
+En `/decks` el comprador pega o sube su lista (Riftbound, Pokémon, One Piece o Magic), ve quién vende cada carta y llena su carrito. Los decks que ofrece el sitio se administran en `/admin/decks`.
+
+- **Lectura:** `src/lib/decks/parseDeck.js` entiende el texto que exportan los constructores de decks.
+- **Qué cuenta como la misma carta:** en Magic y Riftbound, cualquier impresión con ese nombre. En One Piece, cualquier arte con ese número. En Pokémon, nombre y número; en entrenadores y energías basta el nombre.
+- **Qué oferta se elige:** la combinación con menor total. Por omisión suma un envío estimado de $89 por vendedor (`ESTIMATED_SHIPPING_MXN`), así que puede preferir menos vendedores. Nunca omite una carta para ahorrar.
+
 ## Pagos
 
 - Stock **Dingerbites**: PaymentIntent en cuenta plataforma (sin comisión 10%)
