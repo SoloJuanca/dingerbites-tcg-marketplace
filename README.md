@@ -70,6 +70,16 @@ Los compradores solo ven la vista `sellable_offers`: ofertas de Dingerbites o de
 
 La confirmación del correo solo se exige para vender. Necesita `BREVO_API_KEY`, y `ADMIN_EMAIL` recibe el aviso de cada solicitud.
 
+## Catálogo y precios
+
+Las cartas y los precios de mercado vienen de TCGplayer a través de [tcgcsv.com](https://tcgcsv.com/docs), que publica una versión nueva al día. Los vendedores eligen cartas de ese catálogo; no las crean.
+
+- `GET /api/cron/sync-catalog` corre cada día en Vercel (`vercel.json`) con `CRON_SECRET`. Importa un set a la vez y, si se acaba el tiempo, sigue donde se quedó en la siguiente corrida.
+- En `/admin/catalog` se eligen los juegos y se puede actualizar en el momento. La primera importación conviene hacerla ahí.
+- Empiezan activos Magic, Pokémon, One Piece y Riftbound.
+- `card_prices` guarda el precio actual de cada versión (`printing`) en dólares. `card_price_history` guarda los cambios de las cartas que alguien ha publicado.
+- El tipo de cambio sale de [Frankfurter](https://www.frankfurter.dev/docs/) cada día. Si falla, sigue el último guardado. Los pesos se calculan al leer.
+
 ## Decks
 
 En `/decks` el comprador pega o sube su lista (Riftbound, Pokémon, One Piece o Magic), ve quién vende cada carta y llena su carrito. Los decks que ofrece el sitio se administran en `/admin/decks`.

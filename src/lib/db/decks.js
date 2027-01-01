@@ -91,7 +91,7 @@ function sameSplit(cards, name) {
 
 async function findOffers(cardIds) {
   const { rows } = await query(
-    `SELECT o.id, o.card_id, o.vendor_id, o.condition, o.language, o.finish, o.printing, o.price,
+    `SELECT o.id, o.card_id, o.vendor_id, o.condition, o.language, o.printing, o.price,
             (o.stock_quantity - o.reserved_quantity) AS available, v.display_name AS vendor_name
      FROM sellable_offers o JOIN vendors v ON v.id = o.vendor_id
      WHERE o.card_id = ANY($1::uuid[]) AND o.stock_quantity > o.reserved_quantity AND o.condition = ANY($2)`,
@@ -167,7 +167,6 @@ function toPick(offer, quantity, card) {
     vendor_name: offer.vendor_name,
     condition: offer.condition,
     language: offer.language,
-    finish: offer.finish,
     printing: offer.printing,
     stock_quantity: offer.available,
     quantity

@@ -106,7 +106,7 @@ export function CartProvider({ children }) {
     image: item.image_url,
     vendor_name: item.vendor_name,
     condition: item.condition,
-    finish: item.finish,
+    printing: item.printing,
     stock_quantity: item.stock_quantity
   }), []);
 

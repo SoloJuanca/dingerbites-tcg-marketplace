@@ -1,4 +1,5 @@
 import { query, withTransaction, isUuid } from './index';
+import { finishOfPrinting, printingOfFinish } from '../printing';
 
 export async function getOfferById(id, client = null) {
   if (!isUuid(id)) return null;
@@ -21,10 +22,11 @@ export async function getOffersByVendor(vendorId, { limit = 100, offset = 0 } = 
 }
 
 export async function createOffer(data, client = { query }) {
+  const printing = data.printing || printingOfFinish(data.finish);
   const { rows } = await client.query(
-    `INSERT INTO offers (card_id, vendor_id, condition, language, finish, price, stock_quantity, source)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-     ON CONFLICT (card_id, vendor_id, condition, language, finish)
+    `INSERT INTO offers (card_id, vendor_id, condition, language, finish, price, stock_quantity, source, printing)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     ON CONFLICT (card_id, vendor_id, condition, language, printing)
      DO UPDATE SET price = EXCLUDED.price,
        stock_quantity = EXCLUDED.stock_quantity,
        is_active = true,
@@ -35,10 +37,11 @@ export async function createOffer(data, client = { query }) {
       data.vendor_id,
       data.condition || 'NM',
       data.language || 'EN',
-      data.finish || 'normal',
+      finishOfPrinting(printing),
       data.price,
       data.stock_quantity || 0,
-      data.source || 'vendor'
+      data.source || 'vendor',
+      printing
     ]
   );
   return rows[0];
@@ -65,8 +68,8 @@ export async function publishOffer(vendorId, data) {
       const { rows: [{ active }] } = await client.query(
         `SELECT COUNT(*) AS active FROM offers
          WHERE vendor_id = $1 AND is_active AND stock_quantity > 0
-           AND NOT (card_id = $2 AND condition = $3 AND language = $4 AND finish = $5)`,
-        [vendorId, data.card_id, data.condition, data.language, data.finish]
+           AND NOT (card_id = $2 AND condition = $3 AND language = $4 AND printing = $5)`,
+        [vendorId, data.card_id, data.condition, data.language, data.printing || printingOfFinish(data.finish)]
       );
       if (vendor.max_active_offers !== null && active >= vendor.max_active_offers) {
         return { error: 'OFFER_LIMIT', limit: vendor.max_active_offers };

@@ -12,7 +12,7 @@ function toQuantity(value) {
 export async function getCart(userId) {
   const { rows: items } = await query(
     `SELECT ci.id, ci.offer_id, ci.quantity, ci.created_at,
-            o.price, o.condition, o.finish, o.language,
+            o.price, o.condition, o.printing, o.language,
             CASE WHEN ${IS_SELLABLE} THEN GREATEST(0, ${AVAILABLE}) ELSE 0 END AS stock_quantity,
             c.id AS card_id, c.tcg_product_id, c.name, c.slug, c.image_url,
             v.display_name AS vendor_name

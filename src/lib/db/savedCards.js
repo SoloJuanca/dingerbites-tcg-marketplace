@@ -1,4 +1,5 @@
 import { query, isUuid } from './index';
+import { getUsdToMxn, toMxn } from '../exchangeRate';
 
 // Lists of cards a user keeps: wishlist and back-in-stock reminders.
 
@@ -13,7 +14,7 @@ export async function listWishlist(userId) {
   const { rows } = await query(
     `SELECT w.id AS wishlist_id, w.created_at AS added_at, c.id, c.slug, c.name, c.image_url,
             c.tcg_product_id, c.tcg_category_name AS category_name, c.tcg_group_name,
-            COALESCE(agg.min_price, c.market_price_mxn, 0) AS price,
+            agg.min_price, c.market_price_usd,
             COALESCE(agg.available, 0) AS stock_quantity
      FROM wishlist_items w
      JOIN cards c ON c.id = w.card_id
@@ -22,7 +23,11 @@ export async function listWishlist(userId) {
      ORDER BY w.created_at DESC`,
     [userId]
   );
-  return rows;
+  const { rate } = await getUsdToMxn();
+  return rows.map(({ min_price, market_price_usd, ...row }) => ({
+    ...row,
+    price: min_price ?? toMxn(market_price_usd, rate) ?? 0
+  }));
 }
 
 /** Returns 'not_found', 'exists' or the new row. */
