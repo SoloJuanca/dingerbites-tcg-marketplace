@@ -59,6 +59,17 @@ Las pruebas **vacían** la base que indiques, por eso usan `TEST_DATABASE_URL` y
 - **Vendedor** (`vendor`): `/vendor` — Stripe Connect, dirección origen, publicar ofertas TCG
 - **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, sync, disputas
 
+## Validación de vendedores
+
+1. La persona empieza en `/vender` y completa su solicitud en `/vendor/onboarding`: correo confirmado, datos de la tienda, evidencia, RFC, dirección de origen y Stripe.
+2. Al enviarla pasa a `in_review` y los datos quedan bloqueados.
+3. Un admin la aprueba o pide cambios en `/admin/vendors`. Nadie se activa solo.
+4. Un vendedor nuevo empieza con 50 ofertas activas y $5,000 por carta como tope. El admin puede cambiar los topes o dejarlos vacíos (sin tope).
+
+Los compradores solo ven la vista `sellable_offers`: ofertas de Dingerbites o de vendedores aprobados con cobros habilitados. Cualquier consulta pública de ofertas debe leer de ahí. Al suspender a un vendedor se ocultan sus ofertas y se detienen sus depósitos.
+
+La confirmación del correo solo se exige para vender. Necesita `BREVO_API_KEY`, y `ADMIN_EMAIL` recibe el aviso de cada solicitud.
+
 ## Pagos
 
 - Stock **Dingerbites**: PaymentIntent en cuenta plataforma (sin comisión 10%)

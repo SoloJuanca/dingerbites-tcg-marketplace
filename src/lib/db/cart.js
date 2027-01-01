@@ -1,6 +1,7 @@
 import { query, withTransaction, isUuid } from './index';
 
 const AVAILABLE = '(o.stock_quantity - o.reserved_quantity)';
+const IS_SELLABLE = 'EXISTS (SELECT 1 FROM sellable_offers s WHERE s.id = o.id)';
 
 function toQuantity(value) {
   const quantity = Number(value);
@@ -12,7 +13,7 @@ export async function getCart(userId) {
   const { rows: items } = await query(
     `SELECT ci.id, ci.offer_id, ci.quantity, ci.created_at,
             o.price, o.condition, o.finish, o.language,
-            CASE WHEN o.is_active THEN GREATEST(0, ${AVAILABLE}) ELSE 0 END AS stock_quantity,
+            CASE WHEN ${IS_SELLABLE} THEN GREATEST(0, ${AVAILABLE}) ELSE 0 END AS stock_quantity,
             c.id AS card_id, c.tcg_product_id, c.name, c.slug, c.image_url,
             v.display_name AS vendor_name
      FROM cart_items ci
@@ -33,7 +34,7 @@ export async function getCart(userId) {
 
 async function lockAvailableStock(client, offerId) {
   const { rows } = await client.query(
-    `SELECT ${AVAILABLE} AS available FROM offers o WHERE o.id = $1 AND o.is_active FOR SHARE`,
+    `SELECT ${AVAILABLE} AS available FROM sellable_offers o WHERE o.id = $1 FOR SHARE`,
     [offerId]
   );
   return rows[0] ? rows[0].available : null;
@@ -81,8 +82,8 @@ export async function mergeCart(userId, lines = []) {
     `INSERT INTO cart_items (user_id, offer_id, quantity)
      SELECT $1, o.id, LEAST(line.quantity, ${AVAILABLE})
      FROM UNNEST($2::uuid[], $3::int[]) AS line(offer_id, quantity)
-     JOIN offers o ON o.id = line.offer_id
-     WHERE o.is_active AND ${AVAILABLE} > 0
+     JOIN sellable_offers o ON o.id = line.offer_id
+     WHERE ${AVAILABLE} > 0
      ON CONFLICT (user_id, offer_id) DO UPDATE
        SET quantity = GREATEST(cart_items.quantity, EXCLUDED.quantity), updated_at = NOW()`,
     [userId, [...quantities.keys()], [...quantities.values()]]
@@ -95,7 +96,7 @@ export async function updateCartItem(userId, cartItemId, requestedQuantity) {
   if (!isUuid(cartItemId)) return null;
 
   const { rows } = await query(
-    `SELECT ci.id, CASE WHEN o.is_active THEN GREATEST(0, ${AVAILABLE}) ELSE 0 END AS available
+    `SELECT ci.id, CASE WHEN ${IS_SELLABLE} THEN GREATEST(0, ${AVAILABLE}) ELSE 0 END AS available
      FROM cart_items ci JOIN offers o ON o.id = ci.offer_id
      WHERE ci.id = $1 AND ci.user_id = $2`,
     [cartItemId, userId]

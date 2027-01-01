@@ -1,4 +1,4 @@
-import { query } from './index';
+import { query, isUuid } from './index';
 
 function slugify(text) {
   return String(text || '')
@@ -63,7 +63,7 @@ export async function upsertCard(data) {
 }
 
 export async function getCardWithOffers(slugOrId) {
-  const card = slugOrId.includes('-')
+  const card = !isUuid(slugOrId)
     ? await getCardBySlug(slugOrId)
     : await getCardById(slugOrId);
 
@@ -71,9 +71,9 @@ export async function getCardWithOffers(slugOrId) {
 
   const { rows: offers } = await query(
     `SELECT o.*, v.display_name AS vendor_name, v.slug AS vendor_slug, v.is_platform
-     FROM offers o
+     FROM sellable_offers o
      JOIN vendors v ON v.id = o.vendor_id
-     WHERE o.card_id = $1 AND o.is_active = true AND (o.stock_quantity - o.reserved_quantity) > 0
+     WHERE o.card_id = $1 AND (o.stock_quantity - o.reserved_quantity) > 0
      ORDER BY v.is_platform DESC, o.price ASC`,
     [card.id]
   );

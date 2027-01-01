@@ -39,6 +39,7 @@ export async function uploadImage(file, folder = 'products', options = {}) {
       contentType = 'image/webp';
       extension = 'webp';
     } catch (optimizeError) {
+      if (options.requireImage) return { success: false, error: 'El archivo no es una imagen válida', invalid: true };
       // Fall back to storing the original bytes so uploads never hard-fail.
       console.error('Image optimization failed, storing original file:', optimizeError);
     }

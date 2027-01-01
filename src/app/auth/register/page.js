@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../../lib/AuthContext';
+import BotProtection from '../../../components/BotProtection/BotProtection';
+import { BOT_CHECK_PENDING_MESSAGE, useBotProtection } from '../../../components/BotProtection/useBotProtection';
 import styles from './register.module.css';
 
 export default function RegisterPage() {
@@ -21,13 +23,21 @@ export default function RegisterPage() {
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const botProtection = useBotProtection();
+
+  // /vender links here with ?vendor=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('vendor')) {
+      setFormData((prev) => ({ ...prev, registerAsVendor: true }));
+    }
+  }, []);
 
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      router.push('/');
+      router.push(formData.registerAsVendor ? '/vendor/onboarding' : '/');
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, router, formData.registerAsVendor]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -92,16 +102,22 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!botProtection.isReady) {
+      setErrors({ submit: BOT_CHECK_PENDING_MESSAGE });
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
       const { confirmPassword, ...userData } = formData;
-      const result = await register(userData);
+      const result = await register({ ...userData, ...botProtection.payload });
       
       if (result.success) {
         router.push(formData.registerAsVendor ? '/vendor/onboarding' : '/');
       } else {
         setErrors({ submit: result.error });
+        botProtection.reset();
       }
     } catch (error) {
       setErrors({ submit: 'Error inesperado. Intenta nuevamente.' });
@@ -293,6 +309,8 @@ export default function RegisterPage() {
               <span className={styles.errorText}>{errors.termsAccepted}</span>
             )}
           </div>
+
+          <BotProtection action="signup" key={botProtection.widgetKey} {...botProtection.widgetProps} />
 
           <button
             type="submit"

@@ -6,6 +6,7 @@ import {
   resetPasswordWithToken
 } from '../../../../lib/db/users';
 import { getRequestMeta } from '../../../../lib/security';
+import { clearLoginFailures } from '../../../../lib/loginProtection';
 import { checkRateLimit } from '../../../../lib/rateLimit';
 import { logSecurityEvent } from '../../../../lib/auditLog';
 
@@ -87,6 +88,7 @@ export async function POST(request) {
       );
     }
 
+    await clearLoginFailures(user.email);
     await logSecurityEvent({
       event_type: 'AUTH_PASSWORD_RESET_COMPLETE',
       result: 'success',

@@ -1,54 +1,67 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { hashPassword, generateToken } from '../../../../lib/auth';
-import { createUser, getUserByEmail } from '../../../../lib/db/users';
-import { createVendor } from '../../../../lib/db/vendors';
+import { withTransaction } from '../../../../lib/db/index';
+import { createUser, getUserByEmail, getUserById } from '../../../../lib/db/users';
+import { becomeVendor } from '../../../../lib/db/vendors';
+import { isHoneypotFilled, isHumanRequest, isValidPersonName } from '../../../../lib/botProtection';
+import { issueVerificationEmail } from '../../../../lib/emailVerification';
+import { HOUR_MS, consumeRateLimits } from '../../../../lib/persistentRateLimit';
+import { requireSecret } from '../../../../lib/secrets';
+import { getRequestMeta, jsonError, normalizeEmail } from '../../../../lib/security';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { email, password, firstName, lastName, phone, termsAccepted, registerAsVendor } = body;
+    requireSecret('JWT_SECRET'); // Before creating an account that could not get a session.
+    const { ip } = getRequestMeta(request);
+    const body = await request.json().catch(() => null);
+    const { password, firstName, lastName, phone, termsAccepted, registerAsVendor } = body || {};
+    const email = typeof body?.email === 'string' ? normalizeEmail(body.email) : '';
 
-    if (!email || !password || !firstName || !lastName) {
-      return NextResponse.json({ error: 'Campos requeridos incompletos' }, { status: 400 });
+    if (!email || !password || !firstName || !lastName) return jsonError('Campos requeridos incompletos', 400);
+    if (isHoneypotFilled(body)) return jsonError('No se pudo crear la cuenta', 400);
+    if (termsAccepted !== true) return jsonError('Debes aceptar los términos', 400);
+    if (email.length > 254 || !EMAIL_REGEX.test(email)) return jsonError('Escribe un correo válido', 400);
+    if (typeof password !== 'string' || password.length < 8) {
+      return jsonError('La contraseña debe tener al menos 8 caracteres', 400);
     }
-    if (termsAccepted !== true) {
-      return NextResponse.json({ error: 'Debes aceptar los términos' }, { status: 400 });
+    if (!isValidPersonName(firstName) || !isValidPersonName(lastName)) {
+      return jsonError('Escribe tu nombre y apellido sin enlaces ni símbolos', 400);
     }
-    if (password.length < 8) {
-      return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres' }, { status: 400 });
+    if (!(await isHumanRequest(body.turnstileToken, ip, 'signup'))) {
+      return jsonError('No pudimos comprobar que eres una persona. Intenta de nuevo.', 403, 'BOT_CHECK_FAILED');
     }
+    const perIp = await consumeRateLimits([{ key: `register:ip:${ip}`, limit: 10, windowMs: HOUR_MS }]);
+    if (!perIp.allowed) return jsonError('Demasiados intentos. Intenta de nuevo más tarde.', 429, 'RATE_LIMITED');
 
-    const existing = await getUserByEmail(email);
-    if (existing) {
-      return NextResponse.json({ error: 'Ya existe una cuenta con este email' }, { status: 409 });
-    }
+    if (await getUserByEmail(email)) return jsonError('Ya existe una cuenta con este email', 409);
 
     const passwordHash = await hashPassword(password);
-    const role = registerAsVendor ? 'vendor' : 'user';
-
-    const user = await createUser({
-      email: email.toLowerCase(),
-      password_hash: passwordHash,
-      first_name: firstName,
-      last_name: lastName,
-      phone: phone || null,
-      terms_accepted_at: new Date().toISOString(),
-      role
+    const created = await withTransaction(async (client) => {
+      const user = await createUser(
+        {
+          email,
+          password_hash: passwordHash,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          phone: phone ? String(phone).slice(0, 30) : null,
+          terms_accepted_at: new Date().toISOString()
+        },
+        client
+      );
+      if (registerAsVendor === true) await becomeVendor(user, client);
+      return user;
     });
 
-    if (registerAsVendor) {
-      const slug = `${firstName}-${lastName}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
-      await createVendor({
-        userId: user.id,
-        displayName: `${firstName} ${lastName}`,
-        slug: `${slug}-${Date.now().toString(36)}`
-      });
+    const user = await getUserById(created.id);
+    if (registerAsVendor === true) {
+      after(() => issueVerificationEmail(user).catch((error) => console.error('Verification email failed:', error)));
     }
-
-    const token = generateToken(user);
-    return NextResponse.json({ user, token, message: 'Registro exitoso' }, { status: 201 });
+    return NextResponse.json({ user, token: generateToken(user), message: 'Registro exitoso' }, { status: 201 });
   } catch (error) {
+    if (error.code === '23505') return jsonError('Ya existe una cuenta con este email', 409);
     console.error('Register error:', error);
-    return NextResponse.json({ error: 'Error al registrar' }, { status: 500 });
+    return jsonError('Error al registrar', 500);
   }
 }

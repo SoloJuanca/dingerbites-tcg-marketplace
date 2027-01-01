@@ -26,7 +26,7 @@ export default async function Home() {
             <p>Compra cartas de Dingerbites y vendedores verificados. Dingerbites primero, luego el mejor precio.</p>
             <div className={styles.heroActions}>
               <Link href="/catalog" className={styles.primaryBtn}>Explorar catálogo</Link>
-              <Link href="/auth/register?vendor=1" className={styles.secondaryBtn}>Vender en el marketplace</Link>
+              <Link href="/vender" className={styles.secondaryBtn}>Vender en el marketplace</Link>
             </div>
           </div>
         </section>

@@ -47,8 +47,8 @@ function buildWhereClause(filters) {
   const offerConditions = toList(filters.condition);
   if (offerConditions.length > 0) {
     conditions.push(`EXISTS (
-      SELECT 1 FROM offers o2
-      WHERE o2.card_id = c.id AND o2.is_active = true
+      SELECT 1 FROM sellable_offers o2
+      WHERE o2.card_id = c.id
         AND o2.condition = ANY($${idx}::text[])
         AND (o2.stock_quantity - o2.reserved_quantity) > 0
     )`);
@@ -118,12 +118,12 @@ export async function searchCards(filters = {}, options = {}) {
     FROM cards c
     JOIN LATERAL (
       SELECT
-        MIN(o.price) FILTER (WHERE o.is_active AND (o.stock_quantity - o.reserved_quantity) > 0) AS min_price,
-        SUM(GREATEST(0, o.stock_quantity - o.reserved_quantity)) FILTER (WHERE o.is_active) AS total_available,
+        MIN(o.price) FILTER (WHERE (o.stock_quantity - o.reserved_quantity) > 0) AS min_price,
+        SUM(GREATEST(0, o.stock_quantity - o.reserved_quantity)) AS total_available,
         SUM(GREATEST(0, o.stock_quantity - o.reserved_quantity)) FILTER (
-          WHERE o.is_active AND v.is_platform
+          WHERE v.is_platform
         ) AS platform_available
-      FROM offers o
+      FROM sellable_offers o
       JOIN vendors v ON v.id = o.vendor_id
       WHERE o.card_id = c.id
     ) agg ON true
@@ -223,8 +223,8 @@ export async function getCategoryFacetCounts() {
 
   const { rows: conditionRows } = await query(
     `SELECT o.condition AS name, COUNT(DISTINCT o.card_id)::int AS count
-     FROM offers o
-     WHERE o.is_active = true AND (o.stock_quantity - o.reserved_quantity) > 0
+     FROM sellable_offers o
+     WHERE (o.stock_quantity - o.reserved_quantity) > 0
      GROUP BY o.condition
      ORDER BY count DESC`
   );

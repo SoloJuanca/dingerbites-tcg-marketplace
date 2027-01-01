@@ -1,14 +1,19 @@
 import { NextResponse, after } from 'next/server';
 import { authenticateVendor } from '../../../../lib/auth';
-import { getVendorByUserId, canVendorPublish, getPlatformVendor } from '../../../../lib/db/vendors';
+import { getVendorByUserId, canVendorPublish } from '../../../../lib/db/vendors';
 import { upsertCard } from '../../../../lib/db/cards';
-import { createOffer } from '../../../../lib/db/offers';
+import { publishOffer } from '../../../../lib/db/offers';
 import { getAvailableStock } from '../../../../lib/db/savedCards';
 import { notifyIfRestocked } from '../../../../lib/stockAlerts';
 import { getTcgMarketPriceMxn } from '../../../../lib/tcgMarketPrice';
 
 const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DM', 'SEALED', 'OPENED'];
 const FINISHES = ['normal', 'foil', 'reverse_holo'];
+const PUBLISH_ERRORS = {
+  NOT_ALLOWED: () => 'Tu tienda no puede publicar en este momento',
+  PRICE_LIMIT: (limit) => `Por ahora puedes publicar cartas de hasta $${limit} MXN`,
+  OFFER_LIMIT: (limit) => `Por ahora puedes tener hasta ${limit} ofertas activas`
+};
 
 export async function GET(request) {
   const user = await authenticateVendor(request);
@@ -35,7 +40,7 @@ export async function POST(request) {
 
   if (!canVendorPublish(vendor)) {
     return NextResponse.json(
-      { error: 'Completa verificación Stripe y dirección de origen antes de publicar' },
+      { error: 'Podrás publicar cuando aprobemos tu solicitud de vendedor' },
       { status: 403 }
     );
   }
@@ -65,7 +70,7 @@ export async function POST(request) {
   if (!FINISHES.includes(finish)) {
     return NextResponse.json({ error: 'Acabado inválido' }, { status: 400 });
   }
-  if (!stock_quantity || stock_quantity < 1) {
+  if (!Number.isInteger(Number(stock_quantity)) || Number(stock_quantity) < 1) {
     return NextResponse.json({ error: 'Cantidad inválida' }, { status: 400 });
   }
 
@@ -91,9 +96,8 @@ export async function POST(request) {
   });
 
   const previousStock = await getAvailableStock(card.id);
-  const offer = await createOffer({
+  const { offer, error, limit } = await publishOffer(vendor.id, {
     card_id: card.id,
-    vendor_id: vendor.id,
     condition,
     language,
     finish,
@@ -101,6 +105,8 @@ export async function POST(request) {
     stock_quantity: Number(stock_quantity),
     source: vendor.is_platform ? 'ecommerce_sync' : 'vendor'
   });
+
+  if (error) return NextResponse.json({ error: PUBLISH_ERRORS[error](limit) }, { status: 403 });
 
   after(() => notifyIfRestocked(card, previousStock));
 

@@ -149,14 +149,33 @@ export async function getUserByResetTokenHash(tokenHash) {
   return formatUser(rows[0]);
 }
 
-/** Changes the password and burns the token in one statement, so a link works only once. */
+/** The link arrived by email, so it also confirms the address. Changes the password and burns the token in one statement, so a link works only once. */
 export async function resetPasswordWithToken(tokenHash, newPasswordHash) {
   const { rows } = await query(
     `UPDATE users SET password_hash = $2, reset_password_token_hash = NULL,
-       reset_password_expires_at = NULL, updated_at = NOW()
+       reset_password_expires_at = NULL, is_verified = true, updated_at = NOW()
      WHERE ${VALID_RESET_TOKEN}
      RETURNING *`,
     [tokenHash, newPasswordHash]
+  );
+  return formatUser(rows[0]);
+}
+
+export async function setEmailVerificationToken(userId, { tokenHash, expiresAt }) {
+  await query(
+    `UPDATE users SET email_verification_token_hash = $2, email_verification_expires_at = $3, updated_at = NOW()
+     WHERE id = $1`,
+    [userId, tokenHash, expiresAt]
+  );
+}
+
+/** Confirms the email. The token stays until it expires, so opening the link twice is not an error. */
+export async function verifyEmailByTokenHash(tokenHash) {
+  const { rows } = await query(
+    `UPDATE users SET is_verified = true, updated_at = NOW()
+     WHERE email_verification_token_hash = $1 AND email_verification_expires_at > NOW() AND is_active
+     RETURNING *`,
+    [tokenHash]
   );
   return formatUser(rows[0]);
 }

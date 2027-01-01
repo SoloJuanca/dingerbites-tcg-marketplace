@@ -8,7 +8,7 @@ import styles from './VendorLayout.module.css';
 
 const MENU = [
   { href: '/vendor', label: 'Dashboard', exact: true },
-  { href: '/vendor/onboarding', label: 'Verificación' },
+  { href: '/vendor/onboarding', label: 'Mi solicitud' },
   { href: '/vendor/ship-from', label: 'Dirección origen' },
   { href: '/vendor/listings/create', label: 'Publicar carta' },
   { href: '/vendor/listings', label: 'Mis ofertas' },
@@ -16,14 +16,14 @@ const MENU = [
 ];
 
 export default function VendorLayout({ children }) {
-  const { user, loading, isAuthenticated } = useAuth();
+  const { user, isLoading: loading, isAuthenticated } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && !isAuthenticated) router.replace('/auth/login?redirect=/vendor');
     if (!loading && user && user.role !== 'vendor' && user.role !== 'admin' && user.role !== 'superadmin') {
-      router.replace('/');
+      router.replace('/vender');
     }
   }, [loading, isAuthenticated, user, router]);
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateUser } from '../../../../lib/auth';
-import { getPlatformVendor, getVendorById } from '../../../../lib/db/vendors';
+import { getPlatformVendor, getVendorById, canVendorPublish } from '../../../../lib/db/vendors';
 import { getOfferById, allocateOffersForQuantity, reserveAllocations } from '../../../../lib/db/offers';
 import { createOrder } from '../../../../lib/db/orders';
 import { quoteShipment, defaultTcgPackage } from '../../../../lib/envia';
@@ -37,9 +37,13 @@ export async function POST(request) {
   try {
     for (const line of items) {
       const offer = await getOfferById(line.offer_id);
-      if (!offer) throw new Error('Oferta no encontrada');
-
-      const vendor = await getVendorById(offer.vendor_id);
+      const vendor = offer && (await getVendorById(offer.vendor_id));
+      if (!offer?.is_active || !canVendorPublish(vendor)) {
+        return NextResponse.json({ error: 'Una de las cartas ya no está a la venta' }, { status: 409 });
+      }
+      if (!Number.isInteger(line.quantity) || line.quantity < 1) {
+        return NextResponse.json({ error: 'Cantidad inválida' }, { status: 400 });
+      }
       const key = vendor.id;
       if (!slicesMap.has(key)) {
         slicesMap.set(key, {

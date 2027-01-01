@@ -5,8 +5,8 @@ import { query, isUuid } from './index';
 const CARD_STOCK = `
   LEFT JOIN LATERAL (
     SELECT MIN(o.price) AS min_price, SUM(o.stock_quantity - o.reserved_quantity) AS available
-    FROM offers o
-    WHERE o.card_id = c.id AND o.is_active AND o.stock_quantity > o.reserved_quantity
+    FROM sellable_offers o
+    WHERE o.card_id = c.id AND o.stock_quantity > o.reserved_quantity
   ) agg ON true`;
 
 export async function listWishlist(userId) {
@@ -100,7 +100,7 @@ export async function removeStockAlert(userId, cardId) {
 export async function getAvailableStock(cardId) {
   const { rows } = await query(
     `SELECT COALESCE(SUM(stock_quantity - reserved_quantity), 0) AS available
-     FROM offers WHERE card_id = $1 AND is_active AND stock_quantity > reserved_quantity`,
+     FROM sellable_offers WHERE card_id = $1 AND stock_quantity > reserved_quantity`,
     [cardId]
   );
   return rows[0].available;

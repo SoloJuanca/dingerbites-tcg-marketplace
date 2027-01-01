@@ -57,6 +57,7 @@ export async function GET(request) {
      JOIN vendors v ON v.id = os.vendor_id
      WHERE os.status = 'captured'
        AND os.is_platform = false
+       AND v.status = 'active'
        AND os.delivered_at IS NOT NULL
        AND os.payout_eligible_at <= NOW()
        AND os.payout_id IS NULL
