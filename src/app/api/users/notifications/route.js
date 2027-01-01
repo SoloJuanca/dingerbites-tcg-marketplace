@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateUser } from '../../../../lib/auth';
-import { listNotificationsForUser, markNotificationsAsRead } from '../../../../lib/firebaseNotifications';
+import { listNotificationsForUser, markNotificationsAsRead } from '../../../../lib/db/notifications';
 
 // GET /api/users/notifications - list authenticated user notifications
 export async function GET(request) {

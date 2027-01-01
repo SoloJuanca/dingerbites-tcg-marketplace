@@ -22,7 +22,7 @@ const INITIAL_FORM = {
 };
 
 export default function AdminBannersPage() {
-  const { apiRequest } = useAuth();
+  const { apiRequest, isAuthenticated } = useAuth();
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -32,8 +32,8 @@ export default function AdminBannersPage() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    loadBanners();
-  }, []);
+    if (isAuthenticated) loadBanners();
+  }, [isAuthenticated]);
 
   const sortedBanners = useMemo(
     () => [...banners].sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0)),

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getOrderByReviewToken } from '../../../../lib/firebaseOrders';
+import { getOrderByReviewToken } from '../../../../lib/db/reviews';
 
 export async function GET(request) {
   try {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getReviewLinkByToken } from '../../../../lib/firebaseReviewLinks';
+import { getReviewLinkByToken } from '../../../../lib/db/reviews';
 
 // GET /api/reviews/link?token=XXX - Validate admin review link token (public)
 export async function GET(request) {

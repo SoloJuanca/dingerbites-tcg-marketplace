@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { verifySyncSignature } from '../../../../../lib/sync/syncClient';
 import { getSyncEventByKey, recordSyncEvent } from '../../../../../lib/db/syncEvents';
 import { getCardByTcgProductId, upsertCard } from '../../../../../lib/db/cards';
 import { getPlatformVendor } from '../../../../../lib/db/vendors';
 import { upsertPlatformOfferFromSync, reserveOfferStock, releaseOfferStock, commitOfferStock } from '../../../../../lib/db/offers';
+import { getAvailableStock } from '../../../../../lib/db/savedCards';
+import { notifyIfRestocked } from '../../../../../lib/stockAlerts';
 import { withTransaction, query } from '../../../../../lib/db/index';
 
 function mapEcommerceCondition(condition) {
@@ -45,6 +47,7 @@ export async function POST(request) {
           image_url
         });
       }
+      const previousStock = await getAvailableStock(card.id);
       await upsertPlatformOfferFromSync({
         cardId: card.id,
         vendorId: platformVendor.id,
@@ -54,6 +57,7 @@ export async function POST(request) {
         price: price || 0,
         stockQuantity: quantity || 0
       });
+      after(() => notifyIfRestocked(card, previousStock));
     }
 
     if (action === 'reserve' || action === 'commit' || action === 'release') {

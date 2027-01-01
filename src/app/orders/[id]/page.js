@@ -7,35 +7,8 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../../lib/AuthContext';
 import Header from '../../../components/Header/Header';
 import Footer from '../../../components/Footer/Footer';
+import { getStatusColor, getStatusLabel } from '../../../lib/orderStatus';
 import styles from './orders-detail.module.css';
-
-const STATUS_COLORS = {
-  pending: '#fbbf24',
-  confirmed: '#6b21a8',
-  processing: '#8b5cf6',
-  shipped: '#10b981',
-  delivered: '#059669',
-  cancelled: '#ef4444',
-  refunded: '#6b7280',
-};
-
-function getStatusColor(statusName) {
-  return STATUS_COLORS[statusName] || '#6b7280';
-}
-
-const STATUS_LABELS = {
-  pending: 'Pendiente',
-  confirmed: 'Confirmado',
-  processing: 'En proceso',
-  shipped: 'Enviado',
-  delivered: 'Entregado',
-  cancelled: 'Cancelado',
-  refunded: 'Reembolsado',
-};
-
-function getStatusLabel(statusName) {
-  return STATUS_LABELS[statusName] || statusName;
-}
 
 export default function ClientOrderDetail() {
   const router = useRouter();
@@ -43,6 +16,7 @@ export default function ClientOrderDetail() {
   const { apiRequest, isAuthenticated, isLoading: authLoading } = useAuth();
   const [order, setOrder] = useState(null);
   const [orderItems, setOrderItems] = useState([]);
+  const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -67,6 +41,7 @@ export default function ClientOrderDetail() {
         const data = await response.json();
         setOrder(data.order);
         setOrderItems(data.items || []);
+        setPackages(data.packages || []);
       } else if (response.status === 404 || response.status === 403) {
         setNotFound(true);
       } else {
@@ -214,22 +189,10 @@ export default function ClientOrderDetail() {
                   <span>Subtotal</span>
                   <span>{formatCurrency(order.subtotal)}</span>
                 </div>
-                {order.tax_amount > 0 && (
-                  <div className={styles.financialRow}>
-                    <span>Impuestos</span>
-                    <span>{formatCurrency(order.tax_amount)}</span>
-                  </div>
-                )}
                 {order.shipping_amount > 0 && (
                   <div className={styles.financialRow}>
                     <span>Envío</span>
                     <span>{formatCurrency(order.shipping_amount)}</span>
-                  </div>
-                )}
-                {order.discount_amount > 0 && (
-                  <div className={styles.financialRow}>
-                    <span>Descuento</span>
-                    <span>-{formatCurrency(order.discount_amount)}</span>
                   </div>
                 )}
                 <div className={styles.financialRowTotal}>
@@ -251,91 +214,41 @@ export default function ClientOrderDetail() {
                   <span className={styles.detailLabel}>Estado de pago</span>
                   <span className={styles.detailValue}>{order.payment_status || '—'}</span>
                 </div>
-                {order.shipping_method && (
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Método de envío</span>
-                    <span className={styles.detailValue}>{order.shipping_method}</span>
-                  </div>
-                )}
-                {order.pickup_point && (
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Punto de recolección</span>
-                    <span className={styles.detailValue}>{order.pickup_point}</span>
-                  </div>
-                )}
                 {order.shipping_address_formatted && (
                   <div className={styles.detailItem}>
                     <span className={styles.detailLabel}>Dirección de entrega</span>
                     <span className={styles.detailValue}>{order.shipping_address_formatted}</span>
                   </div>
                 )}
-                {(order.tracking_id || order.tracking_number) && (
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Número de seguimiento</span>
-                    <span className={styles.detailValue}>{order.tracking_id || order.tracking_number}</span>
-                  </div>
-                )}
-                {order.carrier_company && (
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Paquetería</span>
-                    <span className={styles.detailValue}>{order.carrier_company}</span>
-                  </div>
-                )}
-                {order.tracking_url && (
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Rastreo</span>
-                    <a
-                      href={order.tracking_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.trackingLink}
-                    >
-                      Ver rastreo
-                    </a>
-                  </div>
-                )}
               </div>
             </section>
 
-            {/* Delivery info */}
-            {(order.estimated_delivery_date || order.actual_delivery_date || order.scheduled_delivery_date) && (
-              <section className={styles.section}>
-                <h2 className={styles.sectionTitle}>Entrega</h2>
-                <div className={styles.detailsGrid}>
-                  {order.scheduled_delivery_date && (
+            {/* One package per seller */}
+            <section className={styles.section}>
+              <h2 className={styles.sectionTitle}>Envíos</h2>
+              {packages.map((pack) => (
+                <div key={pack.id} className={styles.detailsGrid}>
+                  <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>{pack.vendor_name}</span>
+                    <span className={styles.detailValue}>
+                      {pack.delivered_at
+                        ? `Entregado el ${formatDate(pack.delivered_at)}`
+                        : pack.shipped_at
+                          ? `Enviado el ${formatDate(pack.shipped_at)}`
+                          : pack.payment_label}
+                    </span>
+                  </div>
+                  {pack.tracking_number && (
                     <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Fecha programada</span>
+                      <span className={styles.detailLabel}>Número de seguimiento</span>
                       <span className={styles.detailValue}>
-                        {formatDate(order.scheduled_delivery_date)}
-                        {order.scheduled_delivery_time && ` — ${order.scheduled_delivery_time}`}
+                        {[pack.carrier, pack.tracking_number].filter(Boolean).join(' ')}
                       </span>
                     </div>
                   )}
-                  {order.estimated_delivery_date && (
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Fecha estimada</span>
-                      <span className={styles.detailValue}>{formatDate(order.estimated_delivery_date)}</span>
-                    </div>
-                  )}
-                  {order.actual_delivery_date && (
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Fecha real de entrega</span>
-                      <span className={styles.detailValue}>{formatDate(order.actual_delivery_date)}</span>
-                    </div>
-                  )}
                 </div>
-              </section>
-            )}
-
-            {/* Notes */}
-            {order.notes && (
-              <section className={styles.section}>
-                <h2 className={styles.sectionTitle}>Notas</h2>
-                <div className={styles.notes}>
-                  <p>{order.notes}</p>
-                </div>
-              </section>
-            )}
+              ))}
+            </section>
           </div>
         </div>
       </main>

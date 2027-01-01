@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../lib/auth';
-import { getGeneralReviewsAdmin } from '../../../../lib/firebaseReviews';
+import { listGeneralReviews } from '../../../../lib/db/reviews';
 
 // GET /api/admin/reviews - List all general reviews for admin
 export async function GET(request) {
@@ -17,7 +17,7 @@ export async function GET(request) {
     if (approvedOnlyParam === 'true') approvedOnly = true;
     if (approvedOnlyParam === 'false') approvedOnly = false;
 
-    const result = await getGeneralReviewsAdmin({ page, limit, approvedOnly });
+    const result = await listGeneralReviews({ page, limit, approved: approvedOnly, admin: true });
     return NextResponse.json(result);
   } catch (error) {
     console.error('Error fetching admin reviews:', error);

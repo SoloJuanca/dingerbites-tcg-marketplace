@@ -519,6 +519,7 @@ export default function FilterSidebar({
         ) : null}
 
         {/* Marca fabricante */}
+        {manufacturerBrands.length > 0 && (
         <div className={styles.filterSection}>
           <button
             className={styles.sectionHeader}
@@ -547,8 +548,10 @@ export default function FilterSidebar({
             </div>
           </div>
         </div>
+        )}
 
         {/* Marca franquicia */}
+        {franchiseBrands.length > 0 && (
         <div className={styles.filterSection}>
           <button
             className={styles.sectionHeader}
@@ -577,6 +580,7 @@ export default function FilterSidebar({
             </div>
           </div>
         </div>
+        )}
 
         {/* Condición */}
         <div className={styles.filterSection}>

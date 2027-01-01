@@ -21,32 +21,28 @@ export default function DashboardStats({ stats }) {
       value: formatCurrency(stats?.revenue_today),
       subtitle: `${formatNumber(stats?.orders_today)} pedidos`,
       icon: 'payments',
-      color: 'green',
-      trend: '+12%'
+      color: 'green'
     },
     {
       title: 'Ventas Esta Semana',
       value: formatCurrency(stats?.revenue_week),
       subtitle: `${formatNumber(stats?.orders_week)} pedidos`,
       icon: 'trending_up',
-      color: 'blue',
-      trend: '+8%'
+      color: 'blue'
     },
     {
       title: 'Ventas Este Mes',
       value: formatCurrency(stats?.revenue_month),
       subtitle: `${formatNumber(stats?.orders_month)} pedidos`,
       icon: 'bar_chart',
-      color: 'purple',
-      trend: '+15%'
+      color: 'purple'
     },
     {
       title: 'Nuevos Usuarios',
       value: formatNumber(stats?.new_users_month),
       subtitle: `${formatNumber(stats?.new_users_week)} esta semana`,
       icon: 'group',
-      color: 'orange',
-      trend: '+5%'
+      color: 'orange'
     },
     {
       title: 'Stock Bajo',
@@ -82,13 +78,6 @@ export default function DashboardStats({ stats }) {
             <div className={styles.cardValue}>{card.value}</div>
             <div className={styles.cardSubtitle}>{card.subtitle}</div>
           </div>
-          
-          {card.trend && !card.alert && (
-            <div className={styles.cardTrend}>
-              <span className={styles.trendValue}>{card.trend}</span>
-              <span className={styles.trendLabel}>vs mes anterior</span>
-            </div>
-          )}
           
           {card.alert && (
             <div className={styles.cardAlert}>

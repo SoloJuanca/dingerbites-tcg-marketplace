@@ -97,7 +97,7 @@ function buildPayload(formData) {
 }
 
 export default function AdminCouponsPage() {
-  const { apiRequest } = useAuth();
+  const { apiRequest, isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [coupons, setCoupons] = useState([]);
@@ -135,8 +135,8 @@ export default function AdminCouponsPage() {
   }
 
   useEffect(() => {
-    loadCoupons();
-  }, []);
+    if (isAuthenticated) loadCoupons();
+  }, [isAuthenticated]);
 
   function openCreateModal() {
     setEditingCoupon(null);
@@ -390,11 +390,9 @@ export default function AdminCouponsPage() {
                     onChange={(event) => setFormData((prev) => ({ ...prev, scope_type: event.target.value }))}
                   >
                     <option value="global">Global</option>
-                    <option value="brand">Marca</option>
-                    <option value="franchise">Franquicia</option>
-                    <option value="category">Categoría</option>
-                    <option value="subcategory">Subcategoría</option>
-                    <option value="product">Producto</option>
+                    <option value="game">Juego (ID de tcgcsv)</option>
+                    <option value="set">Set (ID de tcgcsv)</option>
+                    <option value="card">Carta (ID interno)</option>
                   </select>
                 </div>
 

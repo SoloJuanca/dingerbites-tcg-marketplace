@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { authenticateVendor } from '../../../../lib/auth';
 import { getVendorByUserId, canVendorPublish, getPlatformVendor } from '../../../../lib/db/vendors';
 import { upsertCard } from '../../../../lib/db/cards';
 import { createOffer } from '../../../../lib/db/offers';
+import { getAvailableStock } from '../../../../lib/db/savedCards';
+import { notifyIfRestocked } from '../../../../lib/stockAlerts';
 import { getTcgMarketPriceMxn } from '../../../../lib/tcgMarketPrice';
 
 const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DM', 'SEALED', 'OPENED'];
@@ -88,6 +90,7 @@ export async function POST(request) {
     image_url
   });
 
+  const previousStock = await getAvailableStock(card.id);
   const offer = await createOffer({
     card_id: card.id,
     vendor_id: vendor.id,
@@ -98,6 +101,8 @@ export async function POST(request) {
     stock_quantity: Number(stock_quantity),
     source: vendor.is_platform ? 'ecommerce_sync' : 'vendor'
   });
+
+  after(() => notifyIfRestocked(card, previousStock));
 
   return NextResponse.json({ card, offer }, { status: 201 });
 }

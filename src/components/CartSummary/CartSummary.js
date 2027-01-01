@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useCart } from '../../lib/CartContext';
 import { useAuth } from '../../lib/AuthContext';
 import Link from 'next/link';
-import { resolveShippingAmount } from '../../lib/shipping';
 import styles from './CartSummary.module.css';
 
 export default function CartSummary() {
@@ -13,8 +12,6 @@ export default function CartSummary() {
   const [isClearing, setIsClearing] = useState(false);
 
   const subtotal = getTotalPrice();
-  const deliveryFee = resolveShippingAmount({ subtotal, deliveryType: 'delivery' });
-  const total = subtotal + deliveryFee;
 
   const formatPrice = (price) => {
     return new Intl.NumberFormat('es-MX', {
@@ -35,8 +32,7 @@ export default function CartSummary() {
       if (user && apiRequest) {
         // Clear cart from database for authenticated users
         const response = await apiRequest('/api/cart', {
-          method: 'DELETE',
-          body: JSON.stringify({ userId: user.id, clearAll: true })
+          method: 'DELETE'
         });
         
         if (response.ok) {
@@ -70,11 +66,11 @@ export default function CartSummary() {
         </div>
         <div className={styles.priceRow}>
           <span>Envío:</span>
-          <span>{deliveryFee > 0 ? formatPrice(deliveryFee) : 'Gratis'}</span>
+          <span>Se cotiza por vendedor</span>
         </div>
         <div className={styles.totalRow}>
-          <span>Total:</span>
-          <span>{formatPrice(total)}</span>
+          <span>Total sin envío:</span>
+          <span>{formatPrice(subtotal)}</span>
         </div>
       </div>
 

@@ -1,207 +1,70 @@
 import { NextResponse } from 'next/server';
+import { authenticateUser } from '../../../lib/auth';
 import {
-  getCartItems,
+  getCart,
   addCartItem,
-  updateCartItemQuantity,
+  mergeCart,
+  updateCartItem,
   removeCartItem,
   clearCart
-} from '../../../lib/firebaseCart';
-import { TcgMarketPriceError } from '../../../lib/tcgMarketPrice';
+} from '../../../lib/db/cart';
 
-// GET /api/cart - Get cart items for user or session
-export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-    const sessionId = searchParams.get('sessionId');
+// The cart always belongs to the signed-in user. Guests keep theirs in the browser.
 
-    if (!userId && !sessionId) {
-      return NextResponse.json(
-        { error: 'User ID or session ID required' },
-        { status: 400 }
-      );
-    }
-
-    const { items, totalItems, totalPrice } = await getCartItems(userId, sessionId);
-    return NextResponse.json({
-      items,
-      totalItems,
-      totalPrice
-    });
-  } catch (error) {
-    console.error('Error fetching cart:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch cart' },
-      { status: 500 }
-    );
-  }
+function fail(message, status, extras = {}) {
+  return NextResponse.json({ error: message, ...extras }, { status });
 }
 
-// POST /api/cart - Add item to cart
-export async function POST(request) {
-  try {
-    const body = await request.json();
-    const { userId, sessionId, productId, variantId, quantity = 1 } = body;
-
-    if (!productId || (!userId && !sessionId)) {
-      return NextResponse.json(
-        { error: 'Product ID and user ID or session ID required' },
-        { status: 400 }
-      );
-    }
-
-    const result = await addCartItem({
-      userId,
-      sessionId,
-      productId,
-      variantId,
-      quantity
-    });
-
-    if (!result) {
-      return NextResponse.json(
-        { error: 'Product not found or insufficient stock' },
-        { status: 404 }
-      );
-    }
-    if (result.error === 'INSUFFICIENT_STOCK') {
-      return NextResponse.json(
-        {
-          error: 'Stock insuficiente para la cantidad solicitada',
-          availableStock: result.availableStock ?? 0
-        },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      cartItemId: result.id,
-      quantity: result.quantity
-    });
-  } catch (error) {
-    if (error instanceof TcgMarketPriceError) {
-      return NextResponse.json(
-        { error: 'No se pudo obtener el precio actualizado desde TCG' },
-        { status: 400 }
-      );
-    }
-
-    console.error('Error adding to cart:', error);
-    return NextResponse.json(
-      { error: 'Failed to add item to cart' },
-      { status: 500 }
-    );
-  }
-}
-
-// PUT /api/cart - Update cart item quantity
-export async function PUT(request) {
-  try {
-    const body = await request.json();
-    const { cartItemId, quantity, userId, sessionId } = body;
-
-    if (!cartItemId || quantity === undefined || (!userId && !sessionId)) {
-      return NextResponse.json(
-        { error: 'Cart item ID, quantity, and user ID or session ID required' },
-        { status: 400 }
-      );
-    }
-
-    if (quantity <= 0) {
-      const removed = await removeCartItem(cartItemId, userId, sessionId);
-      if (!removed) {
-        return NextResponse.json(
-          { error: 'Cart item not found' },
-          { status: 404 }
-        );
-      }
-      return NextResponse.json({
-        success: true,
-        message: 'Item removed from cart'
-      });
-    }
-
-    const result = await updateCartItemQuantity(cartItemId, quantity, userId, sessionId);
-    if (result?.error === 'INSUFFICIENT_STOCK') {
-      return NextResponse.json(
-        {
-          error: 'Stock insuficiente para la cantidad solicitada',
-          availableStock: result.availableStock ?? 0
-        },
-        { status: 400 }
-      );
-    }
-    if (!result) {
-      return NextResponse.json(
-        { error: 'Cart item not found' },
-        { status: 404 }
-      );
-    }
-    return NextResponse.json({
-      success: true,
-      cartItemId: result.id,
-      quantity: result.quantity
-    });
-  } catch (error) {
-    console.error('Error updating cart:', error);
-    return NextResponse.json(
-      { error: 'Failed to update cart' },
-      { status: 500 }
-    );
-  }
-}
-
-// DELETE /api/cart - Remove item or clear entire cart
-export async function DELETE(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const cartItemId = searchParams.get('cartItemId');
-    const userId = searchParams.get('userId');
-    const sessionId = searchParams.get('sessionId');
-
-    let body = null;
+function withUser(handler) {
+  return async (request) => {
     try {
-      body = await request.json();
-    } catch (e) {}
-
-    if (body?.clearAll) {
-      if (!body.userId && !sessionId) {
-        return NextResponse.json(
-          { error: 'User ID or session ID required to clear cart' },
-          { status: 400 }
-        );
-      }
-      await clearCart(body.userId, sessionId);
-      return NextResponse.json({
-        success: true,
-        message: 'Cart cleared successfully'
-      });
+      const user = await authenticateUser(request);
+      if (!user) return fail('Inicia sesión para guardar tu carrito', 401);
+      return await handler(request, user);
+    } catch (error) {
+      console.error('Cart error:', error);
+      return fail('No se pudo actualizar el carrito', 500);
     }
-
-    if (!cartItemId || (!userId && !sessionId)) {
-      return NextResponse.json(
-        { error: 'Cart item ID and user ID or session ID required' },
-        { status: 400 }
-      );
-    }
-
-    const removed = await removeCartItem(cartItemId, userId, sessionId);
-    if (!removed) {
-      return NextResponse.json(
-        { error: 'Cart item not found' },
-        { status: 404 }
-      );
-    }
-    return NextResponse.json({
-      success: true,
-      message: 'Item removed from cart'
-    });
-  } catch (error) {
-    console.error('Error removing from cart:', error);
-    return NextResponse.json(
-      { error: 'Failed to remove item from cart' },
-      { status: 500 }
-    );
-  }
+  };
 }
+
+function toResponse(result) {
+  if (!result) return fail('La oferta ya no está disponible', 404);
+  if (result.error === 'INVALID_QUANTITY') return fail('Cantidad inválida', 400);
+  if (result.error === 'INSUFFICIENT_STOCK') {
+    return fail('Stock insuficiente para la cantidad solicitada', 400, {
+      availableStock: result.availableStock
+    });
+  }
+  return NextResponse.json({ success: true, cartItemId: result.id, quantity: result.quantity });
+}
+
+// GET /api/cart
+export const GET = withUser(async (_request, user) => NextResponse.json(await getCart(user.id)));
+
+// POST /api/cart - { offerId, quantity } adds units; { items: [{ offerId, quantity }] } merges a guest cart
+export const POST = withUser(async (request, user) => {
+  const body = await request.json().catch(() => ({}));
+  if (Array.isArray(body.items)) {
+    await mergeCart(user.id, body.items);
+    return NextResponse.json(await getCart(user.id));
+  }
+  return toResponse(await addCartItem(user.id, body.offerId, body.quantity ?? 1));
+});
+
+// PUT /api/cart - { cartItemId, quantity }
+export const PUT = withUser(async (request, user) => {
+  const { cartItemId, quantity } = await request.json().catch(() => ({}));
+  return toResponse(await updateCartItem(user.id, cartItemId, quantity));
+});
+
+// DELETE /api/cart?cartItemId=... removes one line; without it, empties the cart
+export const DELETE = withUser(async (request, user) => {
+  const cartItemId = new URL(request.url).searchParams.get('cartItemId');
+  if (!cartItemId) {
+    await clearCart(user.id);
+  } else if (!(await removeCartItem(user.id, cartItemId))) {
+    return fail('El artículo no está en tu carrito', 404);
+  }
+  return NextResponse.json({ success: true });
+});

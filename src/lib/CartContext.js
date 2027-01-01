@@ -93,13 +93,20 @@ export function CartProvider({ children }) {
     itemsRef.current = state.items;
   }, [state.items]);
 
+  // Cada artículo es una oferta: su id en el carrito es el id de la oferta.
   const mapDbCartItem = useCallback((item) => ({
-    id: item.product_id,
+    id: item.offer_id,
+    offer_id: item.offer_id,
+    card_id: item.card_id,
+    tcg_product_id: item.tcg_product_id,
+    slug: item.slug,
     name: item.name,
-    price: item.variant_price || item.price,
+    price: item.price,
     quantity: item.quantity,
     image: item.image_url,
-    variantId: item.variant_id,
+    vendor_name: item.vendor_name,
+    condition: item.condition,
+    finish: item.finish,
     stock_quantity: item.stock_quantity
   }), []);
 
@@ -152,53 +159,20 @@ export function CartProvider({ children }) {
     if (!user || !apiRequest) return;
 
     try {
-      // Get current cart from localStorage
-      const localCart = state.items;
-      
-      if (localCart.length > 0) {
-        // Clear existing cart in database first to avoid duplicates
-        await apiRequest('/api/cart', {
-          method: 'DELETE',
-          body: JSON.stringify({
-            clearAll: true,
-            userId: user.id
-          })
-        });
+      // Junta lo que se agregó sin sesión con el carrito guardado (conserva la cantidad mayor)
+      const localItems = itemsRef.current.map((item) => ({ offerId: item.id, quantity: item.quantity }));
+      const response = localItems.length > 0
+        ? await apiRequest('/api/cart', { method: 'POST', body: JSON.stringify({ items: localItems }) })
+        : await apiRequest('/api/cart');
 
-        // Sync local cart items to database
-        for (const item of localCart) {
-          try {
-            await apiRequest('/api/cart', {
-              method: 'POST',
-              body: JSON.stringify({
-                productId: item.id,
-                quantity: item.quantity,
-                variantId: item.variantId || null,
-                userId: user.id
-              })
-            });
-          } catch (itemError) {
-            console.error(`Error syncing item ${item.id}:`, itemError);
-            // Continue with other items even if one fails
-          }
-        }
-        
-        // Clear local cart after syncing
-        localStorage.removeItem('cart');
-      }
-
-      // Load cart from database
-      const response = await apiRequest(`/api/cart?userId=${user.id}`);
       if (response.ok) {
         const data = await response.json();
-        const dbCartItems = data.items.map(mapDbCartItem);
-        
-        dispatch({ type: 'LOAD_CART', payload: dbCartItems });
+        dispatch({ type: 'LOAD_CART', payload: data.items.map(mapDbCartItem) });
       }
     } catch (error) {
       console.error('Error syncing cart:', error);
     }
-  }, [state.items, mapDbCartItem]);
+  }, [mapDbCartItem]);
 
   // Add item to cart with database sync
   const addToCartWithSync = useCallback(async (product, user, apiRequest, quantity = 1) => {
@@ -209,16 +183,14 @@ export function CartProvider({ children }) {
         const response = await apiRequest('/api/cart', {
           method: 'POST',
           body: JSON.stringify({
-            productId: product.id,
-            quantity: quantity,
-            variantId: product.variantId || null,
-            userId: user.id
+            offerId: product.id,
+            quantity
           })
         });
         
         if (response.ok) {
           // Refresh cart from database to get accurate state
-          const cartResponse = await apiRequest(`/api/cart?userId=${user.id}`);
+          const cartResponse = await apiRequest('/api/cart');
           if (cartResponse.ok) {
             const cartData = await cartResponse.json();
             const dbCartItems = cartData.items.map(mapDbCartItem);
@@ -230,11 +202,6 @@ export function CartProvider({ children }) {
         }
       } catch (error) {
         console.error('Error adding to cart:', error);
-        // Fallback to local storage
-        dispatch({
-          type: 'ADD_TO_CART',
-          payload: { ...product, quantityToAdd: quantity }
-        });
         throw error; // Re-throw to let calling component handle it
       }
     } else {
@@ -254,19 +221,19 @@ export function CartProvider({ children }) {
     if (user && apiRequest) {
       try {
         // First find the cart item by product ID
-        const cartResponse = await apiRequest(`/api/cart?userId=${user.id}`);
+        const cartResponse = await apiRequest('/api/cart');
         if (cartResponse.ok) {
           const cartData = await cartResponse.json();
-          const cartItem = cartData.items.find(item => item.product_id === productId);
+          const cartItem = cartData.items.find(item => item.offer_id === productId);
           
           if (cartItem) {
-            const response = await apiRequest(`/api/cart?cartItemId=${cartItem.id}&userId=${user.id}`, {
+            const response = await apiRequest(`/api/cart?cartItemId=${cartItem.id}`, {
               method: 'DELETE'
             });
             
             if (response.ok) {
               // Refresh cart from database to get accurate state
-              const updatedCartResponse = await apiRequest(`/api/cart?userId=${user.id}`);
+              const updatedCartResponse = await apiRequest('/api/cart');
               if (updatedCartResponse.ok) {
                 const updatedCartData = await updatedCartResponse.json();
                 const dbCartItems = updatedCartData.items.map(mapDbCartItem);
@@ -303,24 +270,23 @@ export function CartProvider({ children }) {
     if (user && apiRequest) {
       try {
         // First find the cart item by product ID
-        const cartResponse = await apiRequest(`/api/cart?userId=${user.id}`);
+        const cartResponse = await apiRequest('/api/cart');
         if (cartResponse.ok) {
           const cartData = await cartResponse.json();
-          const cartItem = cartData.items.find(item => item.product_id === productId);
+          const cartItem = cartData.items.find(item => item.offer_id === productId);
           
           if (cartItem) {
             const response = await apiRequest('/api/cart', {
               method: 'PUT',
               body: JSON.stringify({ 
                 cartItemId: cartItem.id, 
-                quantity, 
-                userId: user.id 
+                quantity
               })
             });
             
             if (response.ok) {
               // Refresh cart from database to get accurate state
-              const updatedCartResponse = await apiRequest(`/api/cart?userId=${user.id}`);
+              const updatedCartResponse = await apiRequest('/api/cart');
               if (updatedCartResponse.ok) {
                 const updatedCartData = await updatedCartResponse.json();
                 const dbCartItems = updatedCartData.items.map(mapDbCartItem);
@@ -330,9 +296,8 @@ export function CartProvider({ children }) {
                 updateQuantity(productId, quantity);
               }
             } else {
-              console.error('Failed to update quantity in database');
-              // Still update locally for better UX
-              updateQuantity(productId, quantity);
+              const data = await response.json().catch(() => ({}));
+              throw new Error(data.error || 'No se pudo actualizar la cantidad');
             }
           } else {
             // Item not found in database, update local anyway
@@ -344,8 +309,7 @@ export function CartProvider({ children }) {
         }
       } catch (error) {
         console.error('Error updating quantity:', error);
-        // Fallback to local storage
-        updateQuantity(productId, quantity);
+        throw error;
       }
     } else {
       // Guest user - use local storage

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../lib/auth';
-import { getAdminProductQuestions } from '../../../../lib/firebaseProductQuestions';
+import { listQuestionsAdmin } from '../../../../lib/db/questions';
 
 // GET /api/admin/questions - list questions for admin
 export async function GET(request) {
@@ -18,7 +18,7 @@ export async function GET(request) {
     const productId = searchParams.get('productId') || '';
     const questionId = searchParams.get('questionId') || '';
 
-    const result = await getAdminProductQuestions({
+    const result = await listQuestionsAdmin({
       page,
       limit,
       status,

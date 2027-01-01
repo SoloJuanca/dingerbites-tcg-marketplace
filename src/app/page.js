@@ -1,6 +1,8 @@
 import Header from '../components/Header/Header';
 import Footer from '../components/Footer/Footer';
 import HomeProductSection from '../components/HomeProductSection/HomeProductSection';
+import HomeBannerCarousel from '../components/HomeBannerCarousel/HomeBannerCarousel';
+import { listBanners } from '../lib/db/banners';
 import { searchCards } from '../lib/search/catalogSearch';
 import Link from 'next/link';
 import styles from './page.module.css';
@@ -8,9 +10,10 @@ import styles from './page.module.css';
 export const revalidate = 0;
 
 export default async function Home() {
-  const [newest, popular] = await Promise.all([
+  const [newest, popular, banners] = await Promise.all([
     searchCards({ sortBy: 'newest', limit: 8, inStockOnly: true }),
-    searchCards({ sortBy: 'price_asc', limit: 8, inStockOnly: true })
+    searchCards({ sortBy: 'price_asc', limit: 8, inStockOnly: true }),
+    listBanners({ onlyVisible: true })
   ]);
 
   return (
@@ -27,6 +30,7 @@ export default async function Home() {
             </div>
           </div>
         </section>
+        {banners.length > 0 && <HomeBannerCarousel banners={banners} />}
         <HomeProductSection title="Novedades TCG" products={newest.products} viewAllHref="/catalog?sortBy=newest" />
         <HomeProductSection title="Mejores precios" products={popular.products} viewAllHref="/catalog?sortBy=price_asc" />
       </main>

@@ -6,10 +6,12 @@ Marketplace multivendor TCG-only para Dingerbites. Repo separado del e-commerce 
 
 - Next.js 15 (App Router, JavaScript)
 - PostgreSQL (fuente de verdad: cartas, ofertas, órdenes, usuarios)
+- Firebase Storage (solo imágenes y archivos; no se usa Firestore)
+- Búsqueda del catálogo en PostgreSQL (texto completo + trigramas; no se usa Typesense)
 - Stripe + Connect Express (direct charges, comisión 10%)
 - tcgcsv.com (catálogo TCG, mismo que el e-commerce)
 - envia.com (cotización y guías; mock si no hay API key)
-- Sync HMAC bidireccional con el e-commerce (Firebase)
+- Sync HMAC bidireccional con el e-commerce
 
 ## Setup
 
@@ -29,6 +31,23 @@ npm run dev -- -p 3001
 Alternativa: usa Neon/Supabase y pon la URL en `DATABASE_URL`.
 
 4. En el **e-commerce**, agrega a `.env.local` la misma `INTERNAL_SYNC_SECRET` y `MARKETPLACE_SYNC_URL=http://localhost:3001/api/internal/sync/stock`
+
+## Base de datos
+
+- El esquema está en `migrations/`, en orden. `npm run db:migrate` aplica lo que falte; cada archivo entra completo o no entra.
+- El acceso a datos vive en `src/lib/db/`. Las rutas no escriben SQL propio salvo excepciones puntuales.
+- Una **carta** (`cards`) es el producto del catálogo; una **oferta** (`offers`) es esa carta vendida por alguien, con precio, condición y stock. El carrito y los pedidos apuntan a ofertas.
+- Si solo vas a trabajar sin subir imágenes, no necesitas credenciales de Firebase.
+
+## Pruebas
+
+```bash
+createdb -h localhost -p 5433 -U dingerbites dingerbites_test
+TEST_DATABASE_URL=postgres://dingerbites:dingerbites@localhost:5433/dingerbites_test npm test
+npm run lint
+```
+
+Las pruebas **vacían** la base que indiques, por eso usan `TEST_DATABASE_URL` y exigen que su nombre contenga `test`. En GitHub se ejecutan en cada pull request.
 
 ## Roles
 

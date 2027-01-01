@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../lib/auth';
 import {
-  createHomeBanner,
-  listHomeBannersAdmin
-} from '../../../../lib/firebaseHomeBanners';
+  createBanner,
+  listBanners
+} from '../../../../lib/db/banners';
 
 // GET /api/admin/banners - Get all home banners
 export async function GET(request) {
@@ -13,7 +13,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 401 });
     }
 
-    const banners = await listHomeBannersAdmin();
+    const banners = await listBanners();
     return NextResponse.json({ success: true, banners });
   } catch (error) {
     console.error('Error fetching admin home banners:', error);
@@ -40,7 +40,7 @@ export async function POST(request) {
       );
     }
 
-    const banner = await createHomeBanner(body);
+    const banner = await createBanner(body);
     return NextResponse.json({
       success: true,
       banner,

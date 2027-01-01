@@ -562,6 +562,7 @@ export default function FilterModal({
           </div>
 
           {/* Marca fabricante */}
+          {manufacturerBrands.length > 0 && (
           <div className={styles.filterSection}>
             <button className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Marca fabricante</h3>
@@ -586,8 +587,10 @@ export default function FilterModal({
               </div>
             </div>
           </div>
+          )}
 
           {/* Marca franquicia */}
+          {franchiseBrands.length > 0 && (
           <div className={styles.filterSection}>
             <button className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Marca de franquicia</h3>
@@ -612,6 +615,7 @@ export default function FilterModal({
               </div>
             </div>
           </div>
+          )}
 
           {/* Rango de Precios */}
           <div className={styles.filterSection}>

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import { authenticateAdmin } from '../../../../../lib/auth';
 import {
-  deleteHomeBanner,
-  getHomeBannerById,
-  updateHomeBanner
-} from '../../../../../lib/firebaseHomeBanners';
+  deleteBanner,
+  updateBanner
+} from '../../../../../lib/db/banners';
 
 // PUT /api/admin/banners/[id] - Update home banner
 export async function PUT(request, { params }) {
@@ -15,13 +14,14 @@ export async function PUT(request, { params }) {
     }
 
     const { id } = await params;
-    const existing = await getHomeBannerById(id);
-    if (!existing) {
+    const body = await request.json();
+    if (body.image_url !== undefined && !body.image_url) {
+      return NextResponse.json({ error: 'image_url is required' }, { status: 400 });
+    }
+    const banner = await updateBanner(id, body);
+    if (!banner) {
       return NextResponse.json({ error: 'Banner not found' }, { status: 404 });
     }
-
-    const body = await request.json();
-    const banner = await updateHomeBanner(id, body);
 
     return NextResponse.json({
       success: true,
@@ -46,12 +46,9 @@ export async function DELETE(request, { params }) {
     }
 
     const { id } = await params;
-    const existing = await getHomeBannerById(id);
-    if (!existing) {
+    if (!(await deleteBanner(id))) {
       return NextResponse.json({ error: 'Banner not found' }, { status: 404 });
     }
-
-    await deleteHomeBanner(id);
     return NextResponse.json({
       success: true,
       message: 'Banner deleted successfully'

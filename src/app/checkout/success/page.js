@@ -5,16 +5,17 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useCart } from '../../../lib/CartContext';
+import { useAuth } from '../../../lib/AuthContext';
 import { trackPurchase } from '../../../lib/analytics';
 import OrderConfirmation from '../../../components/OrderConfirmation/OrderConfirmation';
 import styles from './success.module.css';
 
 function StripeSuccessContent() {
   const searchParams = useSearchParams();
-  const sessionId = searchParams.get('session_id');
   const paymentIntentId = searchParams.get('payment_intent');
   const redirectStatus = searchParams.get('redirect_status');
   const { clearCart } = useCart();
+  const { isAuthenticated, apiRequest } = useAuth();
   const successToastShownRef = useRef(false);
   const purchaseTrackedRef = useRef(false);
   const [state, setState] = useState({
@@ -36,7 +37,7 @@ function StripeSuccessContent() {
       return;
     }
 
-    if (!sessionId && !paymentIntentId) {
+    if (!paymentIntentId) {
       setState({ loading: false, error: 'missing_session', order: null, hint: '' });
       return;
     }
@@ -46,14 +47,6 @@ function StripeSuccessContent() {
     const maxAttempts = 90;
 
     async function pollOnce() {
-      if (sessionId) {
-        const res = await fetch(
-          `/api/checkout/session-status?session_id=${encodeURIComponent(sessionId)}`,
-          { cache: 'no-store' }
-        );
-        const data = await res.json().catch(() => ({}));
-        return { res, data };
-      }
       const res = await fetch(
         `/api/checkout/payment-status?payment_intent=${encodeURIComponent(paymentIntentId)}`,
         { cache: 'no-store' }
@@ -147,7 +140,15 @@ function StripeSuccessContent() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId, paymentIntentId, redirectStatus, clearCart]);
+  }, [paymentIntentId, redirectStatus, clearCart]);
+
+  useEffect(() => {
+    if (state.order && isAuthenticated) {
+      apiRequest('/api/cart', { method: 'DELETE' }).catch((error) => {
+        console.error('Error clearing the saved cart:', error);
+      });
+    }
+  }, [state.order, isAuthenticated]);
 
   if (state.loading) {
     return (
@@ -251,13 +252,7 @@ function StripeSuccessContent() {
       <OrderConfirmation
         orderNumber={o.order_number}
         customerName={displayName}
-        customerEmail={o.customer_email || ''}
-        customerPhone={o.customer_phone || ''}
         total={o.total_amount}
-        deliveryType={o.delivery_type}
-        pickupPoint={o.pickup_point}
-        paymentMethod="stripe"
-        estimatedDelivery={o.delivery_type === 'delivery' ? '1-2 días hábiles' : 'Disponible para recoger'}
       />
     );
   }

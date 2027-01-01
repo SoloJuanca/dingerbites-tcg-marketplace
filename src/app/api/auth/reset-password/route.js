@@ -3,8 +3,8 @@ import { createHash } from 'crypto';
 import { hashPassword } from '../../../../lib/auth';
 import {
   getUserByResetTokenHash,
-  clearPasswordResetToken
-} from '../../../../lib/firebaseUsers';
+  resetPasswordWithToken
+} from '../../../../lib/db/users';
 import { getRequestMeta } from '../../../../lib/security';
 import { checkRateLimit } from '../../../../lib/rateLimit';
 import { logSecurityEvent } from '../../../../lib/auditLog';
@@ -70,7 +70,8 @@ export async function POST(request) {
       );
     }
 
-    const user = await getUserByResetTokenHash(hashToken(String(token).trim()));
+    const newPasswordHash = await hashPassword(String(password));
+    const user = await resetPasswordWithToken(hashToken(String(token).trim()), newPasswordHash);
     if (!user) {
       await logSecurityEvent({
         event_type: 'AUTH_PASSWORD_RESET_COMPLETE',
@@ -85,9 +86,6 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-
-    const newPasswordHash = await hashPassword(String(password));
-    await clearPasswordResetToken(user.id, { newPasswordHash });
 
     await logSecurityEvent({
       event_type: 'AUTH_PASSWORD_RESET_COMPLETE',

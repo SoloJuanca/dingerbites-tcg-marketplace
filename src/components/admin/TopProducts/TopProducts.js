@@ -108,10 +108,10 @@ export default function TopProducts({ products }) {
               
               <div className={styles.actions}>
                 <Link 
-                  href={`/admin/products/${product.id}/edit`}
+                  href={`/cards/${product.slug}`}
                   className={styles.editButton}
                 >
-                  Editar
+                  Ver
                 </Link>
               </div>
             </div>
@@ -120,8 +120,8 @@ export default function TopProducts({ products }) {
       </div>
 
       <div className={styles.footer}>
-        <Link href="/admin/products" className={styles.viewAllButton}>
-          Ver Todos los Productos
+        <Link href="/catalog" className={styles.viewAllButton}>
+          Ver catálogo
         </Link>
       </div>
     </div>

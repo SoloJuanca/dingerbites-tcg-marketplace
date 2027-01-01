@@ -5,8 +5,9 @@ import pg from 'pg';
 import dotenv from 'dotenv';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(__dirname, '..', '.env') });
-dotenv.config({ path: path.join(__dirname, '..', '.env.local'), override: true });
+// Same order as Next.js: real environment variables, then .env.local, then .env.
+dotenv.config({ path: path.join(__dirname, '..', '.env.local'), quiet: true });
+dotenv.config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
 const { Pool } = pg;
 
@@ -45,8 +46,19 @@ async function main() {
 
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
     console.log(`Applying ${file}...`);
-    await pool.query(sql);
-    await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+    const client = await pool.connect();
+    try {
+      // All or nothing: a failed file leaves the schema as it was.
+      await client.query('BEGIN');
+      await client.query(sql);
+      await client.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
     console.log(`Applied ${file}`);
   }
 

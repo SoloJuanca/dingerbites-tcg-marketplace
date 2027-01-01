@@ -54,7 +54,7 @@ export default async function CatalogPage({ searchParams }) {
         franchiseBrands={[]}
         conditions={TCG_CONDITIONS}
         priceRange={{ min: 0, max: 10000 }}
-        filters={{ ...filters, mode: 'tcg' }}
+        filters={{ ...filters, mode: 'tcg', search: filters.q, currentPage: initialResult.page }}
         initialResult={initialResult}
       />
       <Footer />
