@@ -235,3 +235,18 @@ export async function getCategoryFacetCounts() {
     conditions: conditionRows
   };
 }
+
+/** Sets of a game, newest first: TCGplayer gives later sets a higher id. */
+export async function listSetsWithCards(tcgCategoryIds, limit = 12) {
+  const { rows } = await query(
+    `SELECT tcg_group_id AS id, tcg_group_name AS name, COUNT(*)::int AS count
+     FROM cards
+     WHERE is_active AND tcg_category_id = ANY($1::bigint[])
+       AND tcg_group_id IS NOT NULL AND tcg_group_name IS NOT NULL
+     GROUP BY tcg_group_id, tcg_group_name
+     ORDER BY tcg_group_id DESC
+     LIMIT $2`,
+    [tcgCategoryIds, limit]
+  );
+  return rows;
+}

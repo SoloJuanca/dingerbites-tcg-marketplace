@@ -49,6 +49,10 @@ npm run lint
 
 Las pruebas **vacían** la base que indiques, por eso usan `TEST_DATABASE_URL` y exigen que su nombre contenga `test`. En GitHub se ejecutan en cada pull request.
 
+## Juegos
+
+Cada juego tiene su página en `/juegos/<slug>`. Para agregar otro, añade una entrada en `src/lib/games.js`: la página, el menú, el inicio y el sitemap salen de esa lista.
+
 ## Roles
 
 - **Comprador** (`user`): catálogo, carrito, checkout

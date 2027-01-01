@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import Icon from '../Icon/Icon';
+import { GAMES, getGameHref } from '../../lib/games';
 import styles from './Footer.module.css';
 
 export default function Footer() {
@@ -41,6 +42,14 @@ export default function Footer() {
               />
             </div>
             <div className={styles.links}>
+              <div className={styles.linkGroup}>
+                <h4 className={styles.linkTitle}>Juegos</h4>
+                {GAMES.map((game) => (
+                  <Link key={game.slug} href={getGameHref(game)}>
+                    <span className={styles.link}>{game.name}</span>
+                  </Link>
+                ))}
+              </div>
               <div className={styles.linkGroup}>
                 <h4 className={styles.linkTitle}>Empresa</h4>
                 <Link href="/#reviews">
