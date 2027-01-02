@@ -44,3 +44,5 @@ next-env.d.ts
 
 storage.rules
 FIREBASE_SETUP.md
+# Made by scripts/seed-demo.mjs
+/public/demo/
