@@ -3,6 +3,7 @@ import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
 import { listPublishedDecks } from '../../lib/db/decks';
 import { DECK_GAMES, getDeckGame } from '../../lib/decks/games';
+import { formatDeckDate, formatPlacing } from '../../lib/decks/labels';
 import DeckUploader from './DeckUploader';
 import styles from './decks.module.css';
 
@@ -47,8 +48,18 @@ export default async function DecksPage({ searchParams }) {
               {decks.map((deck) => (
                 <li key={deck.slug}>
                   <Link href={`/decks/${deck.slug}`} className={styles.deck}>
-                    <h3>{deck.name}</h3>
-                    {deck.description && <p>{deck.description}</p>}
+                    {deck.cover
+                      ? <img src={deck.cover} alt="" width={80} height={112} loading="lazy" className={styles.cover} />
+                      : <span className={styles.cover} />}
+                    <div>
+                      <h3>{deck.name}</h3>
+                      {(deck.event_placing || deck.player_name) && (
+                        <p>{[deck.event_placing && formatPlacing(deck.event_placing), deck.player_name].filter(Boolean).join(' · ')}</p>
+                      )}
+                      {deck.event_name && <p>{deck.event_name}</p>}
+                      {deck.event_on && <p>Usado el {formatDeckDate(deck.event_on)}</p>}
+                      {!deck.event_name && deck.description && <p>{deck.description}</p>}
+                    </div>
                   </Link>
                 </li>
               ))}

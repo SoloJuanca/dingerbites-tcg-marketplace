@@ -9,6 +9,7 @@
     "lint": "next lint",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed-platform-vendor.mjs",
+    "db:seed-decks": "node scripts/seed-decks.mjs",
     "setup:dev": "powershell -ExecutionPolicy Bypass -File scripts/setup-dev.ps1",
     "test": "node --import ./scripts/test-setup.mjs --test --test-concurrency=1 \"src/**/__tests__/*.test.mjs\""
   },

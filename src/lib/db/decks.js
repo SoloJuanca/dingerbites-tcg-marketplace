@@ -1,6 +1,7 @@
 import { query, isUuid } from './index';
 import { getDeckGame } from '../decks/games';
 import { parseDeck } from '../decks/parseDeck';
+import { buildDeckView, pickCover } from '../decks/deckView';
 import { pickOffers } from '../decks/pickOffers';
 
 // Not legal in a deck although the name is the same.
@@ -13,7 +14,8 @@ const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DM'];
 export const ESTIMATED_SHIPPING_MXN = 89;
 
 const CARD_COLUMNS = `c.id, c.name, c.slug, c.image_url, c.tcg_product_id, c.tcg_group_name,
-  c.collector_number, c.deck_key, c.deck_number`;
+  c.collector_number, c.deck_key, c.deck_number, s.published_on::text AS set_date,
+  to_jsonb(c)->'attributes' AS attributes`; // read this way because 006 adds the column and may run later
 const IS_PLAYABLE = `c.is_active AND COALESCE(c.tcg_group_name, '') !~* '${NOT_PLAYABLE_SETS}'`;
 
 /** Finds the printings of each line that can be played as the card in the list. */
@@ -47,6 +49,7 @@ async function findPrintings(game, lines) {
        SELECT idx, 'code', deck_key FROM UNNEST($4::int[], $5::text[]) AS l(idx, deck_key)
      ) line
      JOIN cards c ON c.tcg_category_id = $1 AND c.deck_key = line.deck_key
+     LEFT JOIN tcg_sets s ON s.group_id = c.tcg_group_id
      WHERE ${IS_PLAYABLE}`,
     [
       game.categoryId,
@@ -61,6 +64,8 @@ async function findPrintings(game, lines) {
 
   return lines.map((line, idx) => {
     const { name, code } = nameMatches[idx];
+    const codeIds = new Set(codeMatches[idx].map((card) => card.id));
+    for (const card of [...name, ...code]) card.is_code = codeIds.has(card.id);
     if (game.slug === 'one-piece') {
       return line.number ? exact(codeMatches[idx]) : byNameOnly(name, 'collector_number');
     }
@@ -126,10 +131,11 @@ export async function quoteDeck({ game: slug, list, minCondition = 'LP', saveOnS
   );
 
   return {
+    view: buildDeckView(slug, lines, printings),
     lines: lines.map((line, i) => {
       const picks = plan.picks[i].map(({ offer, quantity }) => toPick(offer, quantity, cardsById.get(offer.card_id)));
       const found = picks.reduce((sum, pick) => sum + pick.quantity, 0);
-      const card = printings[i].cards[0];
+      const card = pickCover(line, printings[i].cards);
       return {
         name: line.name || card?.name || line.number,
         quantity: line.quantity,
@@ -173,26 +179,54 @@ function toPick(offer, quantity, card) {
   };
 }
 
+/** The deck with the picture and type of each card, to draw it. */
+export async function getDeckView(slug, list) {
+  const { cards } = parseDeck(list, slug);
+  return buildDeckView(slug, cards, cards.length > 0 ? await findPrintings(getDeckGame(slug), cards) : []);
+}
+
+/** Adds to each deck the picture of the card that leads it. */
+async function withCovers(decks) {
+  const covers = new Map();
+  for (const [slug, gameDecks] of Map.groupBy(decks, (deck) => deck.game)) {
+    const leads = gameDecks.map((deck) => getLeadLine(parseDeck(deck.list, slug).cards));
+    if (leads.some((lead) => !lead)) continue; // saved lists always have cards
+    const printings = await findPrintings(getDeckGame(slug), leads);
+    gameDecks.forEach((deck, i) => covers.set(deck.slug, pickCover(leads[i], printings[i].cards)?.image_url || null));
+  }
+  return decks.map(({ list, ...deck }) => ({ ...deck, cover: covers.get(deck.slug) || null }));
+}
+
+const getLeadLine = (lines) =>
+  lines.find((line) => ['legend', 'leader', 'commander'].includes(line.zone)) || lines[0];
+
 // Lists offered by the site.
 
-const FIELDS = ['game', 'name', 'description', 'source_url', 'list', 'is_published'];
+const FIELDS = [
+  'game', 'name', 'description', 'source_url', 'list', 'is_published',
+  'format', 'player_name', 'event_name', 'event_place', 'event_on', 'event_players', 'event_placing'
+];
+// As text: a DATE would become a moment in the time zone of the server.
+const COLUMNS = '*, event_on::text AS event_on';
 
 export async function listPublishedDecks(game = null) {
   const { rows } = await query(
-    `SELECT slug, game, name, description FROM decks
-     WHERE is_published AND ($1::text IS NULL OR game = $1) ORDER BY created_at DESC LIMIT 200`,
+    `SELECT slug, game, name, description, list, format, player_name, event_name, event_place,
+            event_on::text AS event_on, event_players, event_placing
+     FROM decks WHERE is_published AND ($1::text IS NULL OR game = $1)
+     ORDER BY COALESCE(event_on, created_at::date) DESC, created_at DESC LIMIT 200`,
     [game]
   );
-  return rows;
+  return withCovers(rows);
 }
 
 export async function getPublishedDeck(slug) {
-  const { rows } = await query('SELECT * FROM decks WHERE slug = $1 AND is_published', [slug]);
+  const { rows } = await query(`SELECT ${COLUMNS} FROM decks WHERE slug = $1 AND is_published`, [slug]);
   return rows[0] || null;
 }
 
 export async function listAllDecks() {
-  const { rows } = await query('SELECT * FROM decks ORDER BY created_at DESC LIMIT 500');
+  const { rows } = await query(`SELECT ${COLUMNS} FROM decks ORDER BY created_at DESC LIMIT 500`);
   return rows;
 }
 
@@ -200,7 +234,7 @@ export async function createDeck(data, userId) {
   const base = data.name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
   const { rows } = await query(
     `INSERT INTO decks (slug, created_by, ${FIELDS.join(', ')})
-     VALUES ($1 || '-' || substr(gen_random_uuid()::text, 1, 6), $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+     VALUES ($1 || '-' || substr(gen_random_uuid()::text, 1, 6), $2, ${FIELDS.map((_field, i) => `$${i + 3}`).join(', ')}) RETURNING ${COLUMNS}`,
     [base || data.game, userId, ...FIELDS.map((field) => data[field])]
   );
   return rows[0];
@@ -211,7 +245,7 @@ export async function updateDeck(id, data) {
   if (!isUuid(id)) return null;
   const { rows } = await query(
     `UPDATE decks SET ${FIELDS.map((field, i) => `${field} = $${i + 2}`).join(', ')}, updated_at = NOW()
-     WHERE id = $1 RETURNING *`,
+     WHERE id = $1 RETURNING ${COLUMNS}`,
     [id, ...FIELDS.map((field) => data[field])]
   );
   return rows[0] || null;

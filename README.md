@@ -84,6 +84,8 @@ Las cartas y los precios de mercado vienen de TCGplayer a través de [tcgcsv.com
 
 En `/decks` el comprador pega o sube su lista (Riftbound, Pokémon, One Piece o Magic), ve quién vende cada carta y llena su carrito. Los decks que ofrece el sitio se administran en `/admin/decks`.
 
+- **Vista:** `DeckView` dibuja el deck por tipo de carta o como lista, con las imágenes y los tipos de TCGplayer. Los tipos salen de `cards.attributes` (migración 006); sin ella, las cartas quedan en un solo grupo.
+- **Decks iniciales:** `npm run db:seed-decks` agrega los de `scripts/starter-decks.mjs`. RiftDecks no permite copiar sus listas sin permiso escrito.
 - **Lectura:** `src/lib/decks/parseDeck.js` entiende el texto que exportan los constructores de decks.
 - **Qué cuenta como la misma carta:** en Magic y Riftbound, cualquier impresión con ese nombre. En One Piece, cualquier arte con ese número. En Pokémon, nombre y número; en entrenadores y energías basta el nombre.
 - **Qué oferta se elige:** la combinación con menor total. Por omisión suma un envío estimado de $89 por vendedor (`ESTIMATED_SHIPPING_MXN`), así que puede preferir menos vendedores. Nunca omite una carta para ahorrar.
