@@ -7,6 +7,7 @@ import Icon from '../Icon/Icon';
 import HeaderSearchBar from '../HeaderSearchBar/HeaderSearchBar';
 import { useCart } from '../../lib/CartContext';
 import { useAuth } from '../../lib/AuthContext';
+import { GAMES, getGameHref } from '../../lib/games';
 import styles from './Header.module.css';
 
 export default function Header() {
@@ -59,6 +60,10 @@ export default function Header() {
           </Link>
         </div>
 
+        <Link href="/juegos" className={styles.decksLink}>Juegos</Link>
+        <Link href="/decks" className={styles.decksLink}>Decks</Link>
+        <Link href="/partners" className={styles.decksLink}>Comunidad</Link>
+
         <Suspense fallback={<div className={styles.searchBarFallback} aria-hidden="true" />}>
           <HeaderSearchBar />
         </Suspense>
@@ -105,6 +110,12 @@ export default function Header() {
                           <Icon name="notifications" size={18} />
                           Recordatorios
                         </Link>
+                        {user?.is_partner && (
+                          <Link href="/partner" className={styles.userDropdownItem} onClick={() => setIsUserMenuOpen(false)}>
+                            <Icon name="campaign" size={18} />
+                            Panel de partner
+                          </Link>
+                        )}
                         {isVendorUser && (
                           <Link href="/vendor" className={styles.userDropdownItem} onClick={() => setIsUserMenuOpen(false)}>
                             <Icon name="storefront" size={18} />
@@ -172,6 +183,17 @@ export default function Header() {
         <Link href="/catalog" className={styles.mobileNavLink} onClick={closeMenu}>
           Catálogo
         </Link>
+        {GAMES.map((game) => (
+          <Link key={game.slug} href={getGameHref(game)} className={styles.mobileNavLink} onClick={closeMenu}>
+            {game.name}
+          </Link>
+        ))}
+        <Link href="/decks" className={styles.mobileNavLink} onClick={closeMenu}>
+          Decks
+        </Link>
+        <Link href="/partners" className={styles.mobileNavLink} onClick={closeMenu}>
+          Comunidad
+        </Link>
         {isClient ? (
           <>
             {isAuthenticated ? (
@@ -185,6 +207,11 @@ export default function Header() {
                 <Link href="/profile?tab=stock-alerts" className={styles.mobileNavLink} onClick={closeMenu}>
                   Recordatorios
                 </Link>
+                {user?.is_partner && (
+                  <Link href="/partner" className={styles.mobileNavLink} onClick={closeMenu}>
+                    Panel de partner
+                  </Link>
+                )}
                 {isVendorUser && (
                   <Link href="/vendor" className={styles.mobileNavLink} onClick={closeMenu}>
                     Panel vendedor

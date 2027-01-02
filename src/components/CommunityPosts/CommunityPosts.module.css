@@ -1,0 +1,28 @@
+.section {
+  padding: 24px 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.link {
+  flex-shrink: 0;
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+  list-style: none;
+}

@@ -1,0 +1,165 @@
+.section {
+  padding: 24px 0;
+  scroll-margin-top: 96px;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding: 40px 48px;
+  border-radius: 16px;
+  background: var(--brand-surface);
+}
+
+.main {
+  flex: 1 1 0;
+  color: #4a5568;
+}
+
+.title {
+  margin-bottom: 8px;
+  color: #4c1d95;
+  font-size: clamp(24px, 3vw, 32px);
+  text-wrap: balance;
+}
+
+.button {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.button:hover {
+  background: var(--brand-primary-hover);
+}
+
+.button:focus-visible,
+.deck:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.rules {
+  flex: 1 1 0;
+}
+
+.cards {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+.cards svg {
+  flex: 0 1 112px;
+  min-width: 0;
+  margin: 0 -8px;
+}
+
+.cards svg:nth-child(1) {
+  transform: translateY(12px) rotate(-12deg);
+}
+
+.cards svg:nth-child(2) {
+  transform: rotate(-4deg);
+}
+
+.cards svg:nth-child(3) {
+  transform: rotate(4deg);
+}
+
+.cards svg:nth-child(4) {
+  transform: translateY(12px) rotate(12deg);
+}
+
+.amounts {
+  display: grid;
+  gap: 8px;
+}
+
+.amount {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.amount dt {
+  color: var(--brand-primary);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.amount dd {
+  color: var(--brand-dark);
+  line-height: 1.4;
+}
+
+.note {
+  margin: 8px 0 0 80px;
+  color: var(--brand-muted);
+  font-size: 14px;
+}
+
+.decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 100%;
+  padding: 16px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: var(--brand-primary);
+  transition: border-color 0.2s ease;
+}
+
+.deck:hover {
+  border-color: var(--brand-primary);
+}
+
+.description {
+  display: block;
+  color: var(--brand-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 860px) {
+  .band {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+    padding: 32px 24px;
+  }
+
+  .button {
+    text-align: center;
+  }
+
+  .amount {
+    grid-template-columns: 56px 1fr;
+  }
+
+  .amount dt {
+    text-align: left;
+  }
+
+  .note {
+    margin-left: 0;
+  }
+}

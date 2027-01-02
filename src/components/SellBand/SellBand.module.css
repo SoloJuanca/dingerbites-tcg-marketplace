@@ -1,0 +1,49 @@
+.section {
+  padding: 24px 0;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 48px;
+  border-radius: 16px;
+  background: #ffe9a8;
+  color: #4a3a10;
+}
+
+.title {
+  margin-bottom: 8px;
+  color: var(--brand-dark);
+  font-size: 24px;
+  text-wrap: balance;
+}
+
+.button {
+  flex-shrink: 0;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-weight: 600;
+  text-align: center;
+  transition: background 0.2s ease;
+}
+
+.button:hover {
+  background: var(--brand-primary-hover);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .band {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px;
+  }
+}

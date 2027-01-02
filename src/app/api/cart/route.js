@@ -3,6 +3,7 @@ import { authenticateUser } from '../../../lib/auth';
 import {
   getCart,
   addCartItem,
+  addCartItems,
   mergeCart,
   updateCartItem,
   removeCartItem,
@@ -42,12 +43,17 @@ function toResponse(result) {
 // GET /api/cart
 export const GET = withUser(async (_request, user) => NextResponse.json(await getCart(user.id)));
 
-// POST /api/cart - { offerId, quantity } adds units; { items: [{ offerId, quantity }] } merges a guest cart
+// POST /api/cart - { offerId, quantity } adds units; { items: [{ offerId, quantity }] } merges a guest cart;
+// { add: [{ offerId, quantity }] } adds many offers, each up to its stock
 export const POST = withUser(async (request, user) => {
   const body = await request.json().catch(() => ({}));
   if (Array.isArray(body.items)) {
     await mergeCart(user.id, body.items);
     return NextResponse.json(await getCart(user.id));
+  }
+  if (Array.isArray(body.add)) {
+    const added = await addCartItems(user.id, body.add);
+    return NextResponse.json({ ...(await getCart(user.id)), added });
   }
   return toResponse(await addCartItem(user.id, body.offerId, body.quantity ?? 1));
 });

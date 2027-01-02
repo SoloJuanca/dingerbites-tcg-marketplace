@@ -65,6 +65,49 @@ export async function addCartItem(userId, offerId, requestedQuantity = 1) {
 }
 
 /**
+ * Adds many offers at once, such as the cards of a deck. Each one is added up to its stock.
+ * Returns how many units went in.
+ */
+export async function addCartItems(userId, lines = []) {
+  const quantities = new Map();
+  for (const line of lines.slice(0, 1000)) {
+    const quantity = toQuantity(line?.quantity);
+    if (quantity && isUuid(line?.offerId)) {
+      quantities.set(line.offerId, quantity + (quantities.get(line.offerId) || 0));
+    }
+  }
+  if (quantities.size === 0) return 0;
+
+  return withTransaction(async (client) => {
+    const countUnits = async () => {
+      const { rows } = await client.query(
+        'SELECT COALESCE(SUM(quantity), 0) AS units FROM cart_items WHERE user_id = $1',
+        [userId]
+      );
+      return rows[0].units;
+    };
+    // One addition at a time per user, so the count is exact.
+    await client.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    const before = await countUnits();
+    await client.query(
+      `INSERT INTO cart_items AS ci (user_id, offer_id, quantity)
+       SELECT $1, o.id, LEAST(line.quantity, ${AVAILABLE})
+       FROM UNNEST($2::uuid[], $3::int[]) AS line(offer_id, quantity)
+       JOIN sellable_offers o ON o.id = line.offer_id
+       WHERE ${AVAILABLE} > 0
+       ON CONFLICT (user_id, offer_id) DO UPDATE SET
+         quantity = GREATEST(ci.quantity, LEAST(
+           ci.quantity + EXCLUDED.quantity,
+           (SELECT ${AVAILABLE} FROM offers o WHERE o.id = ci.offer_id)
+         )),
+         updated_at = NOW()`,
+      [userId, [...quantities.keys()], [...quantities.values()]]
+    );
+    return (await countUnits()) - before;
+  });
+}
+
+/**
  * Joins the cart kept in the browser with the saved one. It keeps the larger quantity of
  * each offer, so running it again on every page load never adds units twice.
  */
