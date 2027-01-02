@@ -4,124 +4,27 @@
   gap: 16px;
   padding: 16px;
   background: #f9fafb;
-  border-radius: 8px;
   border: 1px solid #e5e7eb;
-}
-
-.title {
-  margin: 0 0 8px 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #374151;
+  border-radius: 8px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .field label {
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 500;
   color: #374151;
 }
 
-.select,
-.input {
-  padding: 8px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background: white;
-}
-
-.select:focus,
-.input:focus {
-  outline: none;
-  border-color: var(--brand-primary, #3b82f6);
-}
-
-.priceDisplay {
-  padding: 8px 12px;
-  background: #e0f2fe;
-  border-radius: 6px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #0369a1;
-}
-
 .helpText {
-  font-size: 0.75rem;
   color: #6b7280;
 }
 
-.bulkSection {
-  padding: 12px 14px;
-  border-radius: 8px;
-  border: 1px solid #dbeafe;
-  background: #eff6ff;
-}
-
-.bulkSectionTitle {
-  margin: 0 0 6px 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #1e40af;
-}
-
-.bulkSectionText {
-  margin: 0 0 10px 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: #1e3a8a;
-}
-
-.bulkSectionActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.templateButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #fff;
-  background: var(--brand-primary, #2563eb);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.templateButton:hover:not(:disabled) {
-  background: var(--brand-primary-hover, #1d4ed8);
-}
-
-.templateButton:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.bulkAdminLink {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--brand-primary, #2563eb);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.bulkAdminLink:hover {
-  color: var(--brand-primary-hover, #1d4ed8);
-}
-
-.bulkError {
-  margin: 8px 0 0 0;
-  font-size: 0.75rem;
+.error {
+  margin: 0;
   color: #b91c1c;
 }

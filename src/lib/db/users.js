@@ -11,6 +11,7 @@ function formatUser(row) {
     role: row.role,
     is_active: row.is_active,
     is_verified: row.is_verified,
+    is_partner: row.is_partner === true,
     is_admin: row.role === 'admin' || row.role === 'superadmin',
     terms_accepted_at: row.terms_accepted_at,
     last_login_at: row.last_login_at,
@@ -19,15 +20,19 @@ function formatUser(row) {
   };
 }
 
+// Being a partner is not a role: a buyer, a seller or an admin can also be one.
+const USER_WITH_PARTNER = `SELECT u.*, EXISTS (SELECT 1 FROM partners p WHERE p.user_id = u.id AND p.is_active) AS is_partner
+  FROM users u`;
+
 export async function getUserById(id) {
   if (!isUuid(id)) return null;
-  const { rows } = await query('SELECT * FROM users WHERE id = $1', [id]);
+  const { rows } = await query(`${USER_WITH_PARTNER} WHERE u.id = $1`, [id]);
   return formatUser(mapRow(rows[0]));
 }
 
 export async function getUserByEmail(email) {
   const { rows } = await query(
-    'SELECT * FROM users WHERE email = $1',
+    `${USER_WITH_PARTNER} WHERE u.email = $1`,
     [email.toLowerCase()]
   );
   const row = rows[0];
@@ -149,14 +154,33 @@ export async function getUserByResetTokenHash(tokenHash) {
   return formatUser(rows[0]);
 }
 
-/** Changes the password and burns the token in one statement, so a link works only once. */
+/** The link arrived by email, so it also confirms the address. Changes the password and burns the token in one statement, so a link works only once. */
 export async function resetPasswordWithToken(tokenHash, newPasswordHash) {
   const { rows } = await query(
     `UPDATE users SET password_hash = $2, reset_password_token_hash = NULL,
-       reset_password_expires_at = NULL, updated_at = NOW()
+       reset_password_expires_at = NULL, is_verified = true, updated_at = NOW()
      WHERE ${VALID_RESET_TOKEN}
      RETURNING *`,
     [tokenHash, newPasswordHash]
+  );
+  return formatUser(rows[0]);
+}
+
+export async function setEmailVerificationToken(userId, { tokenHash, expiresAt }) {
+  await query(
+    `UPDATE users SET email_verification_token_hash = $2, email_verification_expires_at = $3, updated_at = NOW()
+     WHERE id = $1`,
+    [userId, tokenHash, expiresAt]
+  );
+}
+
+/** Confirms the email. The token stays until it expires, so opening the link twice is not an error. */
+export async function verifyEmailByTokenHash(tokenHash) {
+  const { rows } = await query(
+    `UPDATE users SET is_verified = true, updated_at = NOW()
+     WHERE email_verification_token_hash = $1 AND email_verification_expires_at > NOW() AND is_active
+     RETURNING *`,
+    [tokenHash]
   );
   return formatUser(rows[0]);
 }

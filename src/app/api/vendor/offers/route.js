@@ -1,14 +1,17 @@
 import { NextResponse, after } from 'next/server';
 import { authenticateVendor } from '../../../../lib/auth';
-import { getVendorByUserId, canVendorPublish, getPlatformVendor } from '../../../../lib/db/vendors';
-import { upsertCard } from '../../../../lib/db/cards';
-import { createOffer } from '../../../../lib/db/offers';
+import { getVendorByUserId, canVendorPublish } from '../../../../lib/db/vendors';
+import { getListableCard } from '../../../../lib/db/catalog';
+import { publishOffer } from '../../../../lib/db/offers';
 import { getAvailableStock } from '../../../../lib/db/savedCards';
 import { notifyIfRestocked } from '../../../../lib/stockAlerts';
-import { getTcgMarketPriceMxn } from '../../../../lib/tcgMarketPrice';
+import { CONDITIONS, LANGUAGES } from '../../../../lib/offerLabels';
 
-const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DM', 'SEALED', 'OPENED'];
-const FINISHES = ['normal', 'foil', 'reverse_holo'];
+const PUBLISH_ERRORS = {
+  NOT_ALLOWED: () => 'Tu tienda no puede publicar en este momento',
+  PRICE_LIMIT: (limit) => `Por ahora puedes publicar cartas de hasta $${limit} MXN`,
+  OFFER_LIMIT: (limit) => `Por ahora puedes tener hasta ${limit} ofertas activas`
+};
 
 export async function GET(request) {
   const user = await authenticateVendor(request);
@@ -35,72 +38,53 @@ export async function POST(request) {
 
   if (!canVendorPublish(vendor)) {
     return NextResponse.json(
-      { error: 'Completa verificación Stripe y dirección de origen antes de publicar' },
+      { error: 'Podrás publicar cuando aprobemos tu solicitud de vendedor' },
       { status: 403 }
     );
   }
 
-  const body = await request.json();
-  const {
-    tcg_product_id,
-    tcg_category_id,
-    tcg_group_id,
-    tcg_category_name,
-    tcg_group_name,
-    name,
-    image_url,
-    condition = 'NM',
-    language = 'EN',
-    finish = 'normal',
-    price,
-    stock_quantity
-  } = body;
+  const body = await request.json().catch(() => ({}));
+  const { tcg_product_id, condition = 'NM', printing = 'Normal', stock_quantity } = body;
+  const language = String(body.language ?? 'EN').trim().toUpperCase();
+  const price = Math.round(Number(body.price) * 100) / 100;
 
-  if (!tcg_product_id || !name) {
+  if (!Number.isSafeInteger(tcg_product_id)) {
     return NextResponse.json({ error: 'Selecciona una carta TCG' }, { status: 400 });
   }
-  if (!CONDITIONS.includes(condition)) {
+  if (!CONDITIONS.some((item) => item.value === condition)) {
     return NextResponse.json({ error: 'Condición inválida' }, { status: 400 });
   }
-  if (!FINISHES.includes(finish)) {
-    return NextResponse.json({ error: 'Acabado inválido' }, { status: 400 });
+  if (!LANGUAGES.some((item) => item.value === language)) {
+    return NextResponse.json({ error: 'Elige el idioma de la carta' }, { status: 400 });
   }
-  if (!stock_quantity || stock_quantity < 1) {
+  if (!Number.isInteger(Number(stock_quantity)) || Number(stock_quantity) < 1) {
     return NextResponse.json({ error: 'Cantidad inválida' }, { status: 400 });
   }
-
-  let finalPrice = Number(price);
-  if (!finalPrice || finalPrice <= 0) {
-    finalPrice = await getTcgMarketPriceMxn({
-      tcg_product_id,
-      tcg_sub_type_name: finish === 'foil' ? 'Foil' : 'Normal'
-    });
-  }
-  if (!finalPrice || finalPrice <= 0) {
-    return NextResponse.json({ error: 'Precio inválido' }, { status: 400 });
+  if (!(price > 0)) {
+    return NextResponse.json({ error: 'Escribe el precio de tu carta' }, { status: 400 });
   }
 
-  const card = await upsertCard({
-    tcg_product_id,
-    tcg_category_id,
-    tcg_group_id,
-    tcg_category_name,
-    tcg_group_name,
-    name,
-    image_url
-  });
+  const card = await getListableCard(tcg_product_id);
+  if (!card) {
+    return NextResponse.json({ error: 'Esa carta no está en el catálogo' }, { status: 404 });
+  }
+  const printings = card.printings.map((item) => item.printing);
+  if (!(printings.length > 0 ? printings : ['Normal']).includes(printing)) {
+    return NextResponse.json({ error: 'Elige una versión de la carta' }, { status: 400 });
+  }
 
   const previousStock = await getAvailableStock(card.id);
-  const offer = await createOffer({
+  const { offer, error, limit } = await publishOffer(vendor.id, {
     card_id: card.id,
-    vendor_id: vendor.id,
     condition,
     language,
-    finish,
-    price: finalPrice,
+    printing,
+    price,
     stock_quantity: Number(stock_quantity),
     source: vendor.is_platform ? 'ecommerce_sync' : 'vendor'
   });
+
+  if (error) return NextResponse.json({ error: PUBLISH_ERRORS[error](limit) }, { status: 403 });
 
   after(() => notifyIfRestocked(card, previousStock));
 

@@ -1,36 +1,14 @@
 import { NextResponse } from 'next/server';
-import { TCG_CSV_BASE, tcgcsvHeaders } from '../../../../../../lib/tcgcsvClient';
+import { listSetCards } from '../../../../../../lib/db/catalog';
 
+/** Cards of a set with their printings and prices. */
 export async function GET(request, { params }) {
   try {
-    const { categoryId, groupId } = await params;
-    if (!categoryId || !groupId) {
-      return NextResponse.json(
-        { error: 'categoryId and groupId required' },
-        { status: 400 }
-      );
-    }
-    const res = await fetch(
-      `${TCG_CSV_BASE}/${categoryId}/${groupId}/products?getExtendedFields=true`,
-      {
-        headers: tcgcsvHeaders(),
-        next: { revalidate: 3600 }
-      }
-    );
-    if (!res.ok) {
-      throw new Error(`TCG API error: ${res.status}`);
-    }
-    const data = await res.json();
-    return NextResponse.json({
-      success: data.success,
-      results: data.results || [],
-      totalItems: data.totalItems
-    });
-  } catch (err) {
-    console.error('Error fetching TCG products:', err);
-    return NextResponse.json(
-      { error: 'Failed to fetch TCG products' },
-      { status: 500 }
-    );
+    const groupId = Number((await params).groupId);
+    if (!Number.isSafeInteger(groupId)) return NextResponse.json({ error: 'Set inválido' }, { status: 400 });
+    return NextResponse.json({ results: await listSetCards(groupId) });
+  } catch (error) {
+    console.error('Error listing cards:', error);
+    return NextResponse.json({ error: 'No se pudieron cargar las cartas' }, { status: 500 });
   }
 }

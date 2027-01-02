@@ -8,17 +8,19 @@ if (-not (Test-Path $envLocal) -and (Test-Path $envBase)) {
   Write-Host "Created .env.local from .env"
 }
 
+function New-Secret { -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) }) }
+
 $append = @"
 
 # --- Marketplace TCG (added by setup-dev.ps1) ---
 NEXT_PUBLIC_BASE_URL=http://localhost:3001
 NEXT_PUBLIC_APP_URL=http://localhost:3001
 DATABASE_URL=postgres://dingerbites:dingerbites@localhost:5433/dingerbites_marketplace
-INTERNAL_SYNC_SECRET=dev-sync-dingerbites-change-me
+INTERNAL_SYNC_SECRET=$(New-Secret)
 ECOMMERCE_SYNC_URL=http://localhost:3000/api/internal/sync/stock
 MARKETPLACE_SYNC_URL=http://localhost:3001/api/internal/sync/stock
-CRON_SECRET=dev-cron-secret
-PLATFORM_FEE_PERCENT=10
+CRON_SECRET=$(New-Secret)
+JWT_SECRET=$(New-Secret)
 SEED_ADMIN_EMAIL=admin@dingerbites.com
 SEED_ADMIN_PASSWORD=Admin1234!
 "@

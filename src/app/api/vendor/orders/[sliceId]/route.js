@@ -1,87 +1,59 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { authenticateVendor } from '../../../../../lib/auth';
+import { listVendorSlices, shipSlice } from '../../../../../lib/db/orders';
 import { getVendorByUserId } from '../../../../../lib/db/vendors';
-import { getOrderById, updateSlice } from '../../../../../lib/db/orders';
-import { query } from '../../../../../lib/db/index';
-import { capturePaymentIntent } from '../../../../../lib/stripeConnect';
-import { createShipmentLabel, defaultTcgPackage } from '../../../../../lib/envia';
+import { createShipmentLabel, defaultTcgPackage, isEnviaConfigured } from '../../../../../lib/envia';
+import { notifyShipped } from '../../../../../lib/orderEmails';
+import { refundSlice } from '../../../../../lib/payments';
+import { jsonError } from '../../../../../lib/security';
 
+const clean = (value) => String(value || '').trim().slice(0, 60);
+
+// POST /api/vendor/orders/[sliceId] - { action: 'ship' | 'label' | 'cancel', carrier, tracking_number }
 export async function POST(request, { params }) {
-  const user = await authenticateVendor(request);
-  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  try {
+    const user = await authenticateVendor(request);
+    if (!user) return jsonError('No autorizado', 401);
+    const vendor = await getVendorByUserId(user.id);
+    if (!vendor) return jsonError('Vendedor no encontrado', 404);
 
-  const vendor = await getVendorByUserId(user.id);
-  if (!vendor) return NextResponse.json({ error: 'Vendedor no encontrado' }, { status: 404 });
+    const { sliceId } = await params;
+    const body = (await request.json().catch(() => null)) || {};
+    const slice = (await listVendorSlices(vendor.id, { limit: 500 })).find((item) => item.id === sliceId);
+    if (!slice || slice.status !== 'captured' || slice.shipped_at) return jsonError('Este pedido no está por enviar', 409);
 
-  const { sliceId } = await params;
-  const body = await request.json();
-  const action = body.action;
-
-  const { rows } = await query(
-    'SELECT * FROM order_slices WHERE id = $1 AND vendor_id = $2',
-    [sliceId, vendor.id]
-  );
-  const slice = rows[0];
-  if (!slice) return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 });
-
-  const order = await getOrderById(slice.order_id);
-
-  if (action === 'ship') {
-    if (!vendor.ship_from) {
-      return NextResponse.json({ error: 'Configura dirección de origen' }, { status: 400 });
+    if (body.action === 'cancel') {
+      const refund = await refundSlice({
+        sliceId, vendorId: vendor.id, actorUserId: user.id, onlyUnshipped: true, reason: 'El vendedor no puede enviar este pedido.'
+      });
+      return refund ? NextResponse.json({ ok: true }) : jsonError('Este pedido no está por enviar', 409);
     }
 
-    const label = await createShipmentLabel({
-      origin: vendor.ship_from,
-      destination: order.shipping_address,
-      packages: defaultTcgPackage({ sealed: false }),
-      carrier: body.carrier || 'estafeta',
-      service: body.service || 'economico'
-    });
-
-    await query(
-      `INSERT INTO shipments (slice_id, order_id, vendor_id, origin, destination, envia_shipment_id, tracking_number, label_url, shipping_cost, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'label_created')`,
-      [
-        slice.id,
-        order.id,
-        vendor.id,
-        JSON.stringify(vendor.ship_from),
-        JSON.stringify(order.shipping_address),
-        label.shipmentId || null,
-        label.trackingNumber || null,
-        label.labelUrl || null,
-        label.cost || slice.shipping_amount
-      ]
-    );
-
-    const stripeOpts = vendor.is_platform ? null : vendor.stripe_account_id;
-    if (slice.payment_intent_id) {
-      await capturePaymentIntent(slice.payment_intent_id, stripeOpts);
+    let carrier = clean(body.carrier);
+    let trackingNumber = clean(body.tracking_number);
+    let label = null;
+    if (body.action === 'label') {
+      if (!isEnviaConfigured()) return jsonError('Las guías de envia.com todavía no están habilitadas', 503);
+      if (!vendor.ship_from) return jsonError('Agrega tu dirección de origen', 400);
+      carrier = carrier || 'estafeta';
+      const response = await createShipmentLabel({
+        origin: vendor.ship_from, destination: slice.shipping_address, packages: defaultTcgPackage(), carrier, service: 'economico'
+      });
+      const data = response.data?.[0] || response;
+      if (!data.trackingNumber) return jsonError('envia.com no devolvió la guía. Usa tu propia guía.', 502);
+      trackingNumber = String(data.trackingNumber);
+      label = { shipmentId: data.shipmentId, labelUrl: data.label || data.labelUrl, cost: data.totalPrice ?? data.cost };
+    } else if (body.action !== 'ship') {
+      return jsonError('Acción inválida', 400);
     }
+    if (!carrier || trackingNumber.length < 5) return jsonError('Escribe la paquetería y el número de guía', 400);
 
-    const updated = await updateSlice(slice.id, {
-      status: 'captured',
-      shipped_at: new Date().toISOString(),
-      captured_at: new Date().toISOString()
-    });
-
-    return NextResponse.json({ slice: updated, label });
+    const shipped = await shipSlice({ sliceId, vendor, carrier, trackingNumber, label });
+    if (!shipped) return jsonError('Este pedido no está por enviar', 409);
+    after(() => notifyShipped(sliceId, { carrier, trackingNumber }));
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error('Error updating the order of a seller:', error);
+    return jsonError('No se pudo guardar', 500);
   }
-
-  if (action === 'deliver') {
-    const deliveredAt = new Date();
-    const payoutEligibleAt = new Date(deliveredAt.getTime() + 48 * 60 * 60 * 1000);
-    const updated = await updateSlice(slice.id, {
-      delivered_at: deliveredAt.toISOString(),
-      payout_eligible_at: payoutEligibleAt.toISOString()
-    });
-    await query(
-      `UPDATE shipments SET status = 'delivered', updated_at = NOW() WHERE slice_id = $1`,
-      [slice.id]
-    );
-    return NextResponse.json({ slice: updated });
-  }
-
-  return NextResponse.json({ error: 'Acción inválida' }, { status: 400 });
 }

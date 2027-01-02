@@ -39,14 +39,113 @@
   margin: 0 0 8px;
 }
 
-.meta {
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   color: #374151;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.filters label {
+  display: grid;
+  gap: 4px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.filters select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.linkButton,
+.guide summary {
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.guide summary {
+  padding: 8px 0;
+}
+
+.guide dl {
+  display: grid;
+  gap: 8px;
+}
+
+.guide dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.guide dt {
+  width: 152px;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 24px;
+  align-items: start;
 }
 
 .back {
   display: inline-block;
   margin-top: 16px;
-  color: #2563eb;
+  color: var(--brand-primary);
+}
+
+.market {
+  margin-top: 24px;
+  padding: 16px 24px;
+  background: #fff;
+  border-radius: 16px;
+}
+
+.market h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.market dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 0 0 16px;
+}
+
+.market dt {
+  color: #6b7280;
+}
+
+.market dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.market a {
+  color: var(--brand-primary);
 }
 
 .offersSection {
@@ -62,6 +161,7 @@
 .offer,
 .offerPrimary {
   background: #fff;
+  border: 1px solid #e5e7eb;
   border-radius: 12px;
   padding: 16px 24px;
   display: flex;
@@ -71,7 +171,7 @@
 }
 
 .offerPrimary {
-  border: 2px solid #2563eb;
+  border: 2px solid var(--brand-primary);
 }
 
 .offerActions {
@@ -89,7 +189,7 @@
 
 .button {
   border: none;
-  background: #2563eb;
+  background: var(--brand-primary);
   color: #fff;
   border-radius: 8px;
   padding: 12px 16px;
@@ -102,8 +202,14 @@
 }
 
 @media (max-width: 768px) {
-  .hero {
-    grid-template-columns: 1fr;
+  .hero,
+  .info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imageWrap {
+    max-width: 280px;
+    margin: 0 auto;
   }
 
   .offer,

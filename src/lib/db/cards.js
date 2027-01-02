@@ -1,14 +1,6 @@
-import { query } from './index';
-
-function slugify(text) {
-  return String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120);
-}
+import { query, isUuid } from './index';
+import { addPrintings } from './catalog';
+import { cardSlug } from '../cardSlug';
 
 export async function getCardById(id) {
   const { rows } = await query('SELECT * FROM cards WHERE id = $1', [id]);
@@ -29,21 +21,19 @@ export async function getCardByTcgProductId(tcgProductId) {
 }
 
 export async function upsertCard(data) {
-  const slug = data.slug || `${slugify(data.name)}-${data.tcg_product_id}`;
+  const slug = data.slug || cardSlug(data.name, data.tcg_product_id);
   const { rows } = await query(
     `INSERT INTO cards (
       tcg_product_id, tcg_category_id, tcg_group_id, tcg_category_name,
-      tcg_group_name, name, slug, image_url, market_price_usd, market_price_mxn
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+      tcg_group_name, name, slug, image_url
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
     ON CONFLICT (tcg_product_id) DO UPDATE SET
-      tcg_category_id = EXCLUDED.tcg_category_id,
-      tcg_group_id = EXCLUDED.tcg_group_id,
-      tcg_category_name = EXCLUDED.tcg_category_name,
-      tcg_group_name = EXCLUDED.tcg_group_name,
+      tcg_category_id = COALESCE(EXCLUDED.tcg_category_id, cards.tcg_category_id),
+      tcg_group_id = COALESCE(EXCLUDED.tcg_group_id, cards.tcg_group_id),
+      tcg_category_name = COALESCE(EXCLUDED.tcg_category_name, cards.tcg_category_name),
+      tcg_group_name = COALESCE(EXCLUDED.tcg_group_name, cards.tcg_group_name),
       name = EXCLUDED.name,
       image_url = COALESCE(EXCLUDED.image_url, cards.image_url),
-      market_price_usd = COALESCE(EXCLUDED.market_price_usd, cards.market_price_usd),
-      market_price_mxn = COALESCE(EXCLUDED.market_price_mxn, cards.market_price_mxn),
       updated_at = NOW()
     RETURNING *`,
     [
@@ -54,16 +44,14 @@ export async function upsertCard(data) {
       data.tcg_group_name || null,
       data.name,
       slug,
-      data.image_url || null,
-      data.market_price_usd || null,
-      data.market_price_mxn || null
+      data.image_url || null
     ]
   );
   return rows[0];
 }
 
 export async function getCardWithOffers(slugOrId) {
-  const card = slugOrId.includes('-')
+  const card = !isUuid(slugOrId)
     ? await getCardBySlug(slugOrId)
     : await getCardById(slugOrId);
 
@@ -71,19 +59,22 @@ export async function getCardWithOffers(slugOrId) {
 
   const { rows: offers } = await query(
     `SELECT o.*, v.display_name AS vendor_name, v.slug AS vendor_slug, v.is_platform
-     FROM offers o
+     FROM sellable_offers o
      JOIN vendors v ON v.id = o.vendor_id
-     WHERE o.card_id = $1 AND o.is_active = true AND (o.stock_quantity - o.reserved_quantity) > 0
+     WHERE o.card_id = $1 AND (o.stock_quantity - o.reserved_quantity) > 0
      ORDER BY v.is_platform DESC, o.price ASC`,
     [card.id]
   );
 
-  return { ...card, offers };
+  return { ...(await addPrintings(card)), offers };
 }
 
+/** Only cards someone has listed: the rest of the catalog would be thousands of empty pages. */
 export async function listCardSlugs(limit) {
   const { rows } = await query(
-    'SELECT slug, updated_at FROM cards WHERE is_active ORDER BY updated_at DESC LIMIT $1',
+    `SELECT slug, updated_at FROM cards
+     WHERE is_active AND id IN (SELECT card_id FROM sellable_offers)
+     ORDER BY updated_at DESC LIMIT $1`,
     [limit]
   );
   return rows;

@@ -2,69 +2,72 @@
 
 import { useEffect, useState } from 'react';
 import VendorLayout from '../../../components/vendor/VendorLayout/VendorLayout';
-import { getAuthToken } from '../../../lib/auth-client';
+import { useAuth } from '../../../lib/AuthContext';
 import styles from '../vendor.module.css';
 
-const EMPTY = {
-  name: '',
-  street: '',
-  number: '',
-  city: '',
-  state: '',
-  postal_code: '',
-  phone: '',
-  rfc: '',
-  fiscal_name: ''
-};
+const FIELDS = [
+  ['name', 'Nombre de quien envía', 'name'],
+  ['street', 'Calle', 'address-line1'],
+  ['number', 'Número', 'off'],
+  ['city', 'Ciudad', 'address-level2'],
+  ['state', 'Estado', 'address-level1'],
+  ['postal_code', 'Código postal', 'postal-code'],
+  ['phone', 'Teléfono', 'tel']
+];
+const EMPTY = Object.fromEntries(FIELDS.map(([key]) => [key, '']));
 
 export default function VendorShipFromPage() {
+  const { apiRequest, isAuthenticated } = useAuth();
   const [form, setForm] = useState(EMPTY);
-  const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   useEffect(() => {
-    fetch('/api/vendor/profile', { headers: { Authorization: `Bearer ${getAuthToken()}` } })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.vendor?.ship_from) setForm({ ...EMPTY, ...data.vendor.ship_from });
-        if (data.vendor?.rfc) setForm((prev) => ({ ...prev, rfc: data.vendor.rfc }));
-        if (data.vendor?.fiscal_name) setForm((prev) => ({ ...prev, fiscal_name: data.vendor.fiscal_name }));
-      });
-  }, []);
+    if (!isAuthenticated) return;
+    apiRequest('/api/vendor/profile')
+      .then((response) => response.json())
+      .then((data) => setForm({ ...EMPTY, ...data.vendor?.ship_from }))
+      .catch(() => setNotice({ isError: true, text: 'No se pudo cargar tu dirección' }));
+  }, [isAuthenticated]);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setSaved(false);
-    await fetch('/api/vendor/profile', {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        ship_from: form,
-        rfc: form.rfc,
-        fiscal_name: form.fiscal_name
-      })
-    });
-    setSaved(true);
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setNotice(null);
+    try {
+      const response = await apiRequest('/api/vendor/profile', {
+        method: 'PATCH',
+        body: JSON.stringify({ ship_from: form })
+      });
+      if (!response.ok) throw new Error((await response.json()).error);
+      setNotice({ text: 'Dirección guardada.' });
+    } catch (error) {
+      setNotice({ isError: true, text: error.message || 'No se pudo guardar' });
+    }
   }
 
   return (
     <VendorLayout>
       <section className={styles.page}>
         <h1>Dirección de origen</h1>
-        <p>Obligatoria para cotizar envíos con envia.com y publicar ofertas.</p>
+        <p>Desde aquí salen tus paquetes. Se usa para cotizar los envíos.</p>
         <form className={styles.form} onSubmit={handleSubmit}>
-          {['name', 'street', 'number', 'city', 'state', 'postal_code', 'phone', 'rfc', 'fiscal_name'].map((field) => (
-            <div className={styles.field} key={field}>
-              <label htmlFor={field}>{field}</label>
-              <input id={field} value={form[field] || ''} onChange={(e) => setForm({ ...form, [field]: e.target.value })} required={field !== 'number'} />
+          {FIELDS.map(([key, label, autoComplete]) => (
+            <div className={styles.field} key={key}>
+              <label htmlFor={key}>{label}</label>
+              <input
+                id={key}
+                value={form[key]}
+                autoComplete={autoComplete}
+                onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+                required={key !== 'number'}
+              />
             </div>
           ))}
           <div className={styles.actions}>
             <button type="submit" className={styles.button}>Guardar</button>
           </div>
-          {saved && <div className={styles.success}>Dirección guardada.</div>}
+          {notice && (
+            <div role={notice.isError ? 'alert' : 'status'} className={notice.isError ? styles.alert : styles.success}>{notice.text}</div>
+          )}
         </form>
       </section>
     </VendorLayout>

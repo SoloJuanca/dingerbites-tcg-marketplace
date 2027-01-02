@@ -1,30 +1,16 @@
 import { NextResponse } from 'next/server';
-import { TCG_CSV_BASE, tcgcsvHeaders } from '../../../../../lib/tcgcsvClient';
+import { listSets } from '../../../../../lib/db/catalog';
 
 export async function GET(request, { params }) {
   try {
-    const { categoryId } = await params;
-    if (!categoryId) {
-      return NextResponse.json({ error: 'categoryId required' }, { status: 400 });
-    }
-    const res = await fetch(`${TCG_CSV_BASE}/${categoryId}/groups`, {
-      headers: tcgcsvHeaders(),
-      next: { revalidate: 3600 }
-    });
-    if (!res.ok) {
-      throw new Error(`TCG API error: ${res.status}`);
-    }
-    const data = await res.json();
+    const categoryId = Number((await params).categoryId);
+    if (!Number.isSafeInteger(categoryId)) return NextResponse.json({ error: 'Juego inválido' }, { status: 400 });
+    const sets = await listSets(categoryId);
     return NextResponse.json({
-      success: data.success,
-      results: data.results || [],
-      totalItems: data.totalItems
+      results: sets.map((set) => ({ groupId: set.group_id, name: set.name, abbreviation: set.abbreviation }))
     });
-  } catch (err) {
-    console.error('Error fetching TCG groups:', err);
-    return NextResponse.json(
-      { error: 'Failed to fetch TCG groups' },
-      { status: 500 }
-    );
+  } catch (error) {
+    console.error('Error listing sets:', error);
+    return NextResponse.json({ error: 'No se pudieron cargar los sets' }, { status: 500 });
   }
 }

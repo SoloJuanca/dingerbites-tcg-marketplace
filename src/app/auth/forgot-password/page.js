@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import BotProtection from '../../../components/BotProtection/BotProtection';
+import { BOT_CHECK_PENDING_MESSAGE, useBotProtection } from '../../../components/BotProtection/useBotProtection';
 import styles from './forgot-password.module.css';
 
 export default function ForgotPasswordPage() {
@@ -9,6 +11,7 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSent, setIsSent] = useState(false);
+  const botProtection = useBotProtection();
 
   const handleChange = (e) => {
     setEmail(e.target.value);
@@ -27,6 +30,11 @@ export default function ForgotPasswordPage() {
       return;
     }
 
+    if (!botProtection.isReady) {
+      setError(BOT_CHECK_PENDING_MESSAGE);
+      return;
+    }
+
     setIsSubmitting(true);
     setError('');
 
@@ -34,12 +42,13 @@ export default function ForgotPasswordPage() {
       const response = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, ...botProtection.payload })
       });
 
       if (response.ok) {
         setIsSent(true);
       } else {
+        botProtection.reset();
         const data = await response.json().catch(() => ({}));
         setError(data.error || 'No se pudo procesar la solicitud. Intenta nuevamente.');
       }
@@ -102,6 +111,8 @@ export default function ForgotPasswordPage() {
                   </span>
                 )}
               </div>
+
+              <BotProtection action="password-reset" key={botProtection.widgetKey} {...botProtection.widgetProps} />
 
               <button
                 type="submit"

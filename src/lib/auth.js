@@ -1,8 +1,7 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { getUserById } from './db/users';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+import { requireSecret } from './secrets';
 
 export function generateToken(user) {
   const payload = {
@@ -12,12 +11,14 @@ export function generateToken(user) {
     lastName: user.last_name,
     role: user.role || 'user'
   };
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, requireSecret('JWT_SECRET'), { expiresIn: '7d' });
 }
 
 export function verifyToken(token) {
+  // Outside the try: a missing secret is a server error, not an expired session.
+  const secret = requireSecret('JWT_SECRET');
   try {
-    return jwt.verify(token, JWT_SECRET);
+    return jwt.verify(token, secret, { algorithms: ['HS256'] });
   } catch {
     return null;
   }

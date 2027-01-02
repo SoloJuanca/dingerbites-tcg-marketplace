@@ -15,6 +15,7 @@ function hasUserChanges(currentUser, nextUser) {
     'phone',
     'role',
     'is_admin',
+    'is_partner',
     'is_active',
     'is_verified',
     'updated_at'
@@ -259,7 +260,7 @@ export function AuthProvider({ children }) {
   }, [state.isAuthenticated, state.token, state.user, state.isLoading]);
 
   // Auth functions
-  const login = async (email, password) => {
+  const login = async (email, password, turnstileToken) => {
     dispatch({ type: 'SET_LOADING', payload: true });
     
     try {
@@ -268,13 +269,13 @@ export function AuthProvider({ children }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, turnstileToken }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Login failed');
+        throw Object.assign(new Error(data.error || 'Login failed'), { code: data.code });
       }
 
       dispatch({ 
@@ -285,7 +286,7 @@ export function AuthProvider({ children }) {
       return { success: true, message: data.message };
     } catch (error) {
       dispatch({ type: 'SET_LOADING', payload: false });
-      return { success: false, error: error.message };
+      return { success: false, error: error.message, code: error.code };
     }
   };
 

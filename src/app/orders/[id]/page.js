@@ -1,18 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { Suspense, useState, useEffect } from 'react';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../lib/AuthContext';
 import Header from '../../../components/Header/Header';
 import Footer from '../../../components/Footer/Footer';
 import { getStatusColor, getStatusLabel } from '../../../lib/orderStatus';
+import PackageActions from './PackageActions';
 import styles from './orders-detail.module.css';
 
-export default function ClientOrderDetail() {
+function OrderDetail() {
   const router = useRouter();
   const params = useParams();
+  // Guests open their order with the private link they got by email.
+  const accessKey = useSearchParams().get('clave');
   const { apiRequest, isAuthenticated, isLoading: authLoading } = useAuth();
   const [order, setOrder] = useState(null);
   const [orderItems, setOrderItems] = useState([]);
@@ -21,21 +24,21 @@ export default function ClientOrderDetail() {
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
+    if (!authLoading && !isAuthenticated && !accessKey) {
       router.push('/auth/login');
     }
   }, [authLoading, isAuthenticated, router]);
 
   useEffect(() => {
-    if (isAuthenticated && params.id) {
+    if (!authLoading && (isAuthenticated || accessKey) && params.id) {
       loadOrder();
     }
-  }, [isAuthenticated, params.id]);
+  }, [authLoading, isAuthenticated, accessKey, params.id]);
 
   const loadOrder = async () => {
     try {
       setLoading(true);
-      const response = await apiRequest(`/api/orders/${params.id}`);
+      const response = await apiRequest(`/api/orders/${params.id}${accessKey ? `?${new URLSearchParams({ clave: accessKey })}` : ''}`);
 
       if (response.ok) {
         const data = await response.json();
@@ -73,7 +76,7 @@ export default function ClientOrderDetail() {
     });
   };
 
-  if (authLoading || (!isAuthenticated && !authLoading)) {
+  if (authLoading || (!isAuthenticated && !accessKey)) {
     return (
       <>
         <Header />
@@ -227,11 +230,14 @@ export default function ClientOrderDetail() {
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>Envíos</h2>
               {packages.map((pack) => (
-                <div key={pack.id} className={styles.detailsGrid}>
+                <div key={pack.id}>
+                <div className={styles.detailsGrid}>
                   <div className={styles.detailItem}>
                     <span className={styles.detailLabel}>{pack.vendor_name}</span>
                     <span className={styles.detailValue}>
-                      {pack.delivered_at
+                      {pack.status === 'disputed' || pack.status === 'refunded'
+                        ? pack.payment_label
+                        : pack.delivered_at
                         ? `Entregado el ${formatDate(pack.delivered_at)}`
                         : pack.shipped_at
                           ? `Enviado el ${formatDate(pack.shipped_at)}`
@@ -247,6 +253,8 @@ export default function ClientOrderDetail() {
                     </div>
                   )}
                 </div>
+                <PackageActions orderId={order.id} accessKey={accessKey} pack={pack} onChange={loadOrder} />
+                </div>
               ))}
             </section>
           </div>
@@ -255,4 +263,8 @@ export default function ClientOrderDetail() {
       <Footer />
     </>
   );
+}
+
+export default function ClientOrderDetail() {
+  return <Suspense fallback={null}><OrderDetail /></Suspense>;
 }

@@ -32,6 +32,7 @@ before(async () => {
   other = await newUser('other@example.com');
   seller = await newUser('seller@example.com', 'vendor');
   vendor = await createVendor({ userId: seller.id, displayName: 'Cartas MX', slug: 'cartas-mx' });
+  await query(`UPDATE vendors SET status = 'active' WHERE id = $1`, [vendor.id]);
   card = await upsertCard({
     tcg_product_id: 501, tcg_category_id: 3, tcg_group_id: 10, tcg_category_name: 'Pokemon',
     tcg_group_name: 'Base Set', name: 'Charizard'
@@ -169,12 +170,11 @@ test('coupons price the cart from the database', async () => {
 
 async function placeOrder() {
   const { order, slices } = await orders.createOrder({
-    user_id: buyer.id, status: 'authorized', subtotal: 150.5, shipping_total: 89, total: 239.5,
+    user_id: buyer.id, subtotal: 150.5, shipping_total: 89, total: 239.5,
     customer_email: 'buyer@example.com', customer_name: 'Ana Ruiz',
     shipping_address: { street: 'Calle 1', city: 'Monterrey', state: 'NL', postal_code: '64000', phone: '81' },
     slices: [{
       vendor_id: vendor.id, subtotal: 150.5, shipping_amount: 89, total: 239.5, application_fee: 15,
-      payment_intent_id: 'pi_1', status: 'authorized',
       items: [{
         offer_id: offer.id, card_id: card.id, card_name: 'Charizard', condition: 'NM', language: 'EN',
         finish: 'normal', quantity: 1, unit_price: 150.5, line_total: 150.5
@@ -195,12 +195,10 @@ test('orders: lists, details and dashboard', async () => {
   assert.equal(details.order.shipping_address_formatted, 'Calle 1, Monterrey, NL, 64000');
   assert.equal(details.items[0].variant_name, 'NM · normal · EN · Cartas MX');
   // The buyer must not see the fees or the link that allows one review.
-  assert.doesNotMatch(JSON.stringify(details), /application_fee|review_token|payment_intent/);
-  assert.ok(!('review_token' in (await orders.listOrdersByVendor(vendor.id))[0]));
-  assert.equal((await orders.getOrderByPaymentIntent('pi_1')).id, order.id);
+  assert.doesNotMatch(JSON.stringify(details), /application_fee|review_token|access_key|withheld/);
 
   assert.equal((await getDashboard()).stats.revenue_today, 0);
-  await orders.updateSlice(slice.id, { status: 'captured', captured_at: new Date() });
+  await query("UPDATE order_slices SET status = 'captured', captured_at = NOW() WHERE id = $1", [slice.id]);
   const dashboard = await getDashboard();
   assert.equal(dashboard.stats.revenue_today, 239.5);
   assert.equal(dashboard.topProducts[0].total_sold, 1);

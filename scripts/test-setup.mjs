@@ -14,6 +14,7 @@ registerHooks({
         return nextResolve(`${specifier}${suffix}`, context);
       }
     }
+    if (specifier === 'next/server') return nextResolve('next/server.js', context);
     return nextResolve(specifier, context);
   }
 });

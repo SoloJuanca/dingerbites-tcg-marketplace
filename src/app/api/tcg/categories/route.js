@@ -1,26 +1,12 @@
 import { NextResponse } from 'next/server';
-import { TCG_CSV_BASE, tcgcsvHeaders } from '../../../../lib/tcgcsvClient';
+import { listEnabledGames } from '../../../../lib/db/catalog';
 
 export async function GET() {
   try {
-    const res = await fetch(`${TCG_CSV_BASE}/categories`, {
-      headers: tcgcsvHeaders(),
-      next: { revalidate: 3600 }
-    });
-    if (!res.ok) {
-      throw new Error(`TCG API error: ${res.status}`);
-    }
-    const data = await res.json();
-    return NextResponse.json({
-      success: data.success,
-      results: data.results || [],
-      totalItems: data.totalItems
-    });
-  } catch (err) {
-    console.error('Error fetching TCG categories:', err);
-    return NextResponse.json(
-      { error: 'Failed to fetch TCG categories' },
-      { status: 500 }
-    );
+    const games = await listEnabledGames();
+    return NextResponse.json({ results: games.map((game) => ({ categoryId: game.category_id, name: game.name })) });
+  } catch (error) {
+    console.error('Error listing games:', error);
+    return NextResponse.json({ error: 'No se pudieron cargar los juegos' }, { status: 500 });
   }
 }
