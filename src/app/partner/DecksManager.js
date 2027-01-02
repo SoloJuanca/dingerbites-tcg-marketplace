@@ -15,7 +15,12 @@ export default function DecksManager({ decks, save }) {
   }
 
   if (editing) {
-    return <DeckForm key={editing.id || 'new'} deck={editing.id ? editing : null} onSave={submit} onCancel={() => setEditing(null)} />;
+    return (
+      <>
+        <button type="button" className={`${styles.button} ${styles.back}`} onClick={() => setEditing(null)}>Volver a mis decks</button>
+        <DeckForm key={editing.id || 'new'} deck={editing.id ? editing : null} onSave={submit} onCancel={() => setEditing(null)} />
+      </>
+    );
   }
   return (
     <section className={styles.card}>

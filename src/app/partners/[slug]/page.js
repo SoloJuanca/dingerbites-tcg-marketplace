@@ -10,6 +10,7 @@ import SocialLinks from '../../../components/SocialLinks/SocialLinks';
 import { listPublishedDecks } from '../../../lib/db/decks';
 import { getActivePartnerBySlug, listPublicPosts } from '../../../lib/db/partners';
 import { getGameBySlug, getGameHref } from '../../../lib/games';
+import DeckLink from '../../decks/DeckLink';
 import styles from '../partners.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -79,11 +80,7 @@ export default async function PartnerPage({ params }) {
             <ul className={styles.grid}>
               {decks.map((deck) => (
                 <li key={deck.slug}>
-                  <Link href={`/decks/${deck.slug}`} className={styles.deck}>
-                    <p>{getGameBySlug(deck.game)?.name}</p>
-                    <h3>{deck.name}</h3>
-                    {deck.description && <p>{deck.description}</p>}
-                  </Link>
+                  <DeckLink deck={deck} showPartner={false} />
                 </li>
               ))}
             </ul>

@@ -3,6 +3,7 @@ import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
 import { listPublishedDecks } from '../../lib/db/decks';
 import { DECK_GAMES, getDeckGame } from '../../lib/decks/games';
+import DeckLink from './DeckLink';
 import DeckUploader from './DeckUploader';
 import styles from './decks.module.css';
 
@@ -46,10 +47,7 @@ export default async function DecksPage({ searchParams }) {
             <ul className={styles.decks}>
               {decks.map((deck) => (
                 <li key={deck.slug}>
-                  <Link href={`/decks/${deck.slug}`} className={styles.deck}>
-                    <h3>{deck.name}</h3>
-                    {deck.description && <p>{deck.description}</p>}
-                  </Link>
+                  <DeckLink deck={deck} />
                 </li>
               ))}
             </ul>

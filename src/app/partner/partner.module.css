@@ -62,6 +62,10 @@
   cursor: default;
 }
 
+.back {
+  align-self: flex-start;
+}
+
 .field {
   display: flex;
   flex-direction: column;

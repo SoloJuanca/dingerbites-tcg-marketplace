@@ -48,7 +48,7 @@ export default function DeckUploader({ game }) {
         </label>
         {error && <p role="alert" className={styles.error}>{error}</p>}
       </div>
-      <DeckToCart game={game.slug} list={list} disabled={!list.trim()} />
+      <DeckToCart game={game.slug} list={list} showDeck disabled={!list.trim()} />
     </div>
   );
 }

@@ -63,13 +63,11 @@
   font-size: 14px;
 }
 
-.partner:hover h2,
-.deck:hover h3 {
+.partner:hover h2 {
   color: var(--brand-primary);
 }
 
 .partner:focus-visible,
-.deck:focus-visible,
 .author:focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
@@ -125,25 +123,6 @@
 .link {
   color: var(--brand-primary);
   font-weight: 500;
-}
-
-.deck {
-  display: block;
-  height: 100%;
-  padding: 24px;
-  border-radius: 16px;
-  background: var(--brand-surface);
-}
-
-.deck h3 {
-  margin: 4px 0;
-  font-size: 18px;
-  overflow-wrap: anywhere;
-}
-
-.deck p {
-  color: var(--brand-muted);
-  font-size: 14px;
 }
 
 /* Post */
