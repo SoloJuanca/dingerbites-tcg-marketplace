@@ -5,6 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../lib/AuthContext';
 import { useCart } from '../../lib/CartContext';
+import DeckView from '../DeckView/DeckView';
 import styles from './DeckToCart.module.css';
 
 const CONDITIONS = [
@@ -24,8 +25,8 @@ const MISSING = {
 const formatPrice = (value) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
 const count = (amount, one, many) => `${amount} ${amount === 1 ? one : many}`;
 
-/** Finds who sells the cards of a list and adds them to the cart. */
-export default function DeckToCart({ game, list, disabled = false }) {
+/** Finds who sells the cards of a list and adds them to the cart. `showDeck` also draws it. */
+export default function DeckToCart({ game, list, showDeck = false, disabled = false }) {
   const { user, apiRequest } = useAuth();
   const { addManyToCart } = useCart();
   const [minCondition, setMinCondition] = useState('LP');
@@ -51,7 +52,7 @@ export default function DeckToCart({ game, list, disabled = false }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      setQuote({ ...data, request });
+      setQuote({ ...data, request, list });
       setSkipped(new Set());
       setWasAdded(false);
     } catch (quoteError) {
@@ -122,6 +123,9 @@ export default function DeckToCart({ game, list, disabled = false }) {
 
       {quote && (
         <div className={isOutdated ? styles.outdated : undefined}>
+          {showDeck && quote.lines.length > 0 && (
+            <div className={styles.deck}><DeckView view={quote.view} deck={{ name: 'Tu deck', list: quote.list }} /></div>
+          )}
           <h2 className={styles.heading}>Encontramos {found} de {count(wanted, 'carta', 'cartas')}</h2>
           {quote.unread.length > 0 && (
             <div className={styles.notice}>

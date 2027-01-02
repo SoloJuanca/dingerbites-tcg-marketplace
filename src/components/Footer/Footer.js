@@ -52,6 +52,9 @@ export default function Footer() {
               </div>
               <div className={styles.linkGroup}>
                 <h4 className={styles.linkTitle}>Empresa</h4>
+                <Link href="/partners">
+                  <span className={styles.link}>Comunidad</span>
+                </Link>
                 <Link href="/#reviews">
                 <span className={styles.link}>
                   Reseñas

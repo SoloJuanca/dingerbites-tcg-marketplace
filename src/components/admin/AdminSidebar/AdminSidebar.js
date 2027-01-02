@@ -14,6 +14,7 @@ const menuItems = [
   { id: 'sync', label: 'Sync e-commerce', href: '/admin/sync' },
   { id: 'disputes', label: 'Disputas', href: '/admin/disputes' },
   { id: 'users', label: 'Usuarios', href: '/admin/users' },
+  { id: 'partners', label: 'Partners', href: '/admin/partners' },
   { id: 'questions', label: 'Preguntas', href: '/admin/questions' },
   { id: 'reviews', label: 'Reseñas', href: '/admin/reviews' },
   { id: 'coupons', label: 'Cupones', href: '/admin/coupons' },

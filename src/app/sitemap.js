@@ -9,7 +9,7 @@ const MAX_CARDS = 45000; // A sitemap file accepts up to 50,000 addresses.
 export default async function sitemap() {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 
-  const paths = ['/', '/catalog', '/decks', '/juegos', ...GAMES.map(getGameHref), '/reviews', '/contact', '/privacidad', '/terminos'];
+  const paths = ['/', '/catalog', '/decks', '/partners', '/juegos', ...GAMES.map(getGameHref), '/reviews', '/contact', '/privacidad', '/terminos'];
   const pages = paths.map((path) => ({
     url: `${baseUrl}${path}`,
     changeFrequency: 'weekly',

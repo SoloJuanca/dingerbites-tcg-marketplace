@@ -11,6 +11,7 @@ function formatUser(row) {
     role: row.role,
     is_active: row.is_active,
     is_verified: row.is_verified,
+    is_partner: row.is_partner === true,
     is_admin: row.role === 'admin' || row.role === 'superadmin',
     terms_accepted_at: row.terms_accepted_at,
     last_login_at: row.last_login_at,
@@ -19,15 +20,19 @@ function formatUser(row) {
   };
 }
 
+// Being a partner is not a role: a buyer, a seller or an admin can also be one.
+const USER_WITH_PARTNER = `SELECT u.*, EXISTS (SELECT 1 FROM partners p WHERE p.user_id = u.id AND p.is_active) AS is_partner
+  FROM users u`;
+
 export async function getUserById(id) {
   if (!isUuid(id)) return null;
-  const { rows } = await query('SELECT * FROM users WHERE id = $1', [id]);
+  const { rows } = await query(`${USER_WITH_PARTNER} WHERE u.id = $1`, [id]);
   return formatUser(mapRow(rows[0]));
 }
 
 export async function getUserByEmail(email) {
   const { rows } = await query(
-    'SELECT * FROM users WHERE email = $1',
+    `${USER_WITH_PARTNER} WHERE u.email = $1`,
     [email.toLowerCase()]
   );
   const row = rows[0];

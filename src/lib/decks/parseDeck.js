@@ -20,6 +20,16 @@ const SECTION_BY_TITLE = new Map(
   Object.entries(SECTIONS).flatMap(([section, titles]) => titles.map((title) => [title, section]))
 );
 
+// Cards that builders show apart from the main deck.
+const ZONE_BY_TITLE = new Map(Object.entries({
+  legend: ['legend', 'leyenda'],
+  champion: ['champion', 'chosenchampion', 'campeon'],
+  battlefield: ['battlefield', 'battlefields'],
+  rune: ['rune', 'runes', 'runas'],
+  leader: ['leader', 'lider'],
+  commander: ['commander', 'comandante']
+}).flatMap(([zone, titles]) => titles.map((title) => [title, zone])));
+
 const ENERGY_SYMBOLS = {
   G: 'Grass', R: 'Fire', W: 'Water', L: 'Lightning', P: 'Psychic', F: 'Fighting', D: 'Darkness', M: 'Metal', Y: 'Fairy'
 };
@@ -29,14 +39,17 @@ const NOT_A_SET = new Set(['GX', 'EX', 'VMAX', 'VSTAR']);
 const ONE_PIECE_CODE = /\b((?:[A-Z]{2,3}\d{2}|P)-\d{3})(?:_[A-Z]?\d+)?\b/i;
 const RIFTBOUND_CODE = /\b([A-Z]{3})-(\d{3}[a-z]?)(?:\/\d+)?(?:-\d)?\b/i;
 
-function readSection(line) {
+/** { section, zone } when the line is a title, or null. */
+function readTitle(line) {
+  if (/^\s*\d/.test(line)) return null;
   const title = line
     .replace(/^(\/\/|#)+/, '')
     .replace(/[:\s]*[([]?\d*[)\]]?\s*:?\s*$/, '')
     .normalize('NFD')
     .replace(/[^a-zA-Z]/g, '')
     .toLowerCase();
-  return /^\s*\d/.test(line) ? null : SECTION_BY_TITLE.get(title) || null;
+  const section = SECTION_BY_TITLE.get(title);
+  return section ? { section, zone: ZONE_BY_TITLE.get(title) || null } : null;
 }
 
 const withoutBrackets = (name) => name.replace(/\s*[([][^)\]]*[)\]]/g, '').trim();
@@ -100,7 +113,7 @@ function readQuantity(line) {
 
 /**
  * Reads a deck list. Repeated cards are added up.
- * @returns {{ cards: { name, set, number, quantity, section }[], unread: string[] }}
+ * @returns {{ cards: { name, set, number, quantity, section, zone }[], unread: string[] }}
  * `unread` are the lines that look like neither a card nor a title, so the buyer can fix them.
  */
 export function parseDeck(list, game) {
@@ -109,15 +122,15 @@ export function parseDeck(list, game) {
 
   const cards = new Map();
   const unread = [];
-  let section = 'main';
+  let current = { section: 'main', zone: null };
 
-  function add(text, quantity, cardSection) {
+  function add(text, quantity, { section, zone }) {
     const card = readCard(text);
     if (quantity < 1 || (!card.name && !card.number)) return false;
-    const id = [cardSection, card.name.toLowerCase(), card.set, card.number].join('|');
+    const id = [section, zone, card.name.toLowerCase(), card.set, card.number].join('|');
     const known = cards.get(id);
     if (known) known.quantity += quantity;
-    else cards.set(id, { ...card, quantity, section: cardSection });
+    else cards.set(id, { ...card, quantity, section, zone });
     return true;
   }
 
@@ -126,23 +139,23 @@ export function parseDeck(list, game) {
     let line = rawLine.trim().replace(/^[-•*]\s+/, '');
     if (!line) continue;
 
-    const nextSection = readSection(line);
-    if (nextSection) {
-      section = nextSection;
+    const title = readTitle(line);
+    if (title) {
+      current = title;
       continue;
     }
-    if (section === 'skip' || /^(\/\/|#)/.test(line) || /^(about$|name\s|total cards|total de cartas)/i.test(line)) continue;
+    if (current.section === 'skip' || /^(\/\/|#)/.test(line) || /^(about$|name\s|total cards|total de cartas)/i.test(line)) continue;
 
-    let lineSection = section;
+    let place = current;
     if (/^SB:\s*/i.test(line)) {
       line = line.replace(/^SB:\s*/i, '');
-      lineSection = 'side';
+      place = { section: 'side', zone: null };
     }
 
     const counted = readQuantity(line);
     const codes = counted ? null : readCodeList(line, game);
-    if (codes) codes.forEach((code) => add(code, 1, lineSection));
-    else if (!counted || !add(counted.text, counted.quantity, lineSection)) unread.push(line);
+    if (codes) codes.forEach((code) => add(code, 1, place));
+    else if (!counted || !add(counted.text, counted.quantity, place)) unread.push(line);
   }
 
   return { cards: [...cards.values()], unread };

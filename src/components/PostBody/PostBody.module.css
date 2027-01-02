@@ -1,0 +1,29 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 18px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.body h2 {
+  margin-top: 16px;
+  font-size: 24px;
+}
+
+.body ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.body a {
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.body img {
+  border-radius: 12px;
+}
