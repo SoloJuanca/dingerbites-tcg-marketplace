@@ -68,6 +68,6 @@ test('a game without offers shows its catalog, and one without cards is empty', 
   assert.deepEqual(names(withoutOffers.cards), ['Black Lotus']);
 
   assert.deepEqual(await getGameLanding(getGameBySlug('riftbound')), {
-    hasOffers: false, cards: [], sealed: [], sets: []
+    hasOffers: false, cards: [], sealed: [], sets: [], decks: []
   });
 });

@@ -60,6 +60,7 @@ export default function Header() {
           </Link>
         </div>
 
+        <Link href="/juegos" className={styles.decksLink}>Juegos</Link>
         <Link href="/decks" className={styles.decksLink}>Decks</Link>
 
         <Suspense fallback={<div className={styles.searchBarFallback} aria-hidden="true" />}>

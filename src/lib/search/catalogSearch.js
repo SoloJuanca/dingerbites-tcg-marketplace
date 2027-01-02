@@ -241,15 +241,15 @@ export async function getCategoryFacetCounts() {
   };
 }
 
-/** Sets of a game, newest first: TCGplayer gives later sets a higher id. */
+/** Sets of a game that have cards here, newest first. */
 export async function listSetsWithCards(tcgCategoryIds, limit = 12) {
   const { rows } = await query(
-    `SELECT tcg_group_id AS id, tcg_group_name AS name, COUNT(*)::int AS count
-     FROM cards
-     WHERE is_active AND tcg_category_id = ANY($1::bigint[])
-       AND tcg_group_id IS NOT NULL AND tcg_group_name IS NOT NULL
-     GROUP BY tcg_group_id, tcg_group_name
-     ORDER BY tcg_group_id DESC
+    `SELECT c.tcg_group_id AS id, c.tcg_group_name AS name, COUNT(*)::int AS count
+     FROM cards c LEFT JOIN tcg_sets s ON s.group_id = c.tcg_group_id
+     WHERE c.is_active AND c.tcg_category_id = ANY($1::bigint[])
+       AND c.tcg_group_id IS NOT NULL AND c.tcg_group_name IS NOT NULL
+     GROUP BY c.tcg_group_id, c.tcg_group_name, s.published_on
+     ORDER BY s.published_on DESC NULLS LAST, c.tcg_group_id DESC
      LIMIT $2`,
     [tcgCategoryIds, limit]
   );

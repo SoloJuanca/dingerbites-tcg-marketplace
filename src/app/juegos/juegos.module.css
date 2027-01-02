@@ -3,45 +3,14 @@
 }
 
 .pageTitle {
+  color: #4c1d95;
   font-size: clamp(32px, 4vw, 48px);
 }
 
 /* Hero */
-.hero {
-  color: #fff;
-  background: linear-gradient(135deg, var(--game-from), var(--game-to));
-  padding: 64px 0;
-  overflow: hidden;
-}
-
-.heroInner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 48px;
-}
-
-.heroText {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 640px;
-}
-
-.heroTitle {
-  font-size: clamp(32px, 5vw, 48px);
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.heroTagline {
-  margin-top: 16px;
-  font-size: clamp(16px, 2vw, 20px);
-}
-
 .search {
   display: flex;
   gap: 8px;
-  margin-top: 32px;
 }
 
 .searchInput {
@@ -49,11 +18,16 @@
   min-width: 0;
   height: 48px;
   padding: 0 16px;
-  border: none;
-  border-radius: 8px;
-  background: #fff;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  background: #ffffff;
   color: var(--brand-dark);
   font: inherit;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--brand-primary);
 }
 
 .searchInput::placeholder {
@@ -64,64 +38,50 @@
   height: 48px;
   padding: 0 24px;
   border: none;
-  border-radius: 8px;
-  background: var(--brand-accent);
-  color: var(--brand-dark);
+  border-radius: 12px;
+  background: var(--brand-primary);
+  color: #ffffff;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 
 .searchButton:hover {
-  background: #facc15;
+  background: var(--brand-primary-hover);
 }
 
-.heroLink {
-  display: inline-block;
-  margin-top: 16px;
-  padding: 8px 0;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.searchInput:focus-visible,
-.searchButton:focus-visible,
-.heroLink:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-
-.heroCards {
+.shortcuts {
   display: flex;
-  flex-shrink: 0;
-  padding: 16px 24px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }
 
-.heroCard {
-  width: 168px;
-  aspect-ratio: 5 / 7;
-  object-fit: contain;
-  border-radius: 8px;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4));
+.shortcuts a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.64);
+  color: #4c1d95;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.heroCard:nth-child(1) {
-  transform: rotate(-8deg) translateY(8px);
+.shortcuts a:hover {
+  background: #ffffff;
 }
 
-.heroCard:nth-child(2) {
-  margin: 0 -48px;
-  z-index: 1;
-}
-
-.heroCard:nth-child(3) {
-  transform: rotate(8deg) translateY(8px);
+.searchButton:focus-visible,
+.shortcuts a:focus-visible,
+.set:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
 }
 
 /* Sections */
 .section {
   padding: 24px 0;
+  scroll-margin-top: 96px;
 }
 
 .sectionTitle {
@@ -144,78 +104,22 @@
   height: 100%;
   padding: 16px;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: 12px;
+  transition: border-color 0.2s ease;
 }
 
 .set:hover {
-  border-color: var(--game-to);
-}
-
-.set:focus-visible,
-.sellButton:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 2px;
+  border-color: var(--brand-primary);
 }
 
 .setName {
+  color: var(--brand-primary);
   font-weight: 600;
 }
 
 .setCount {
   font-size: 14px;
   color: var(--brand-muted);
-}
-
-.deck {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
-  gap: 24px;
-}
-
-.deckItem {
-  display: flex;
-  flex-direction: column;
-}
-
-.deckAmount {
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--game-to);
-}
-
-.deckNote {
-  margin-top: 16px;
-  color: var(--brand-muted);
-}
-
-.sell {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 32px;
-  border-radius: 16px;
-  background: var(--brand-surface);
-}
-
-.sellTitle {
-  margin-bottom: 8px;
-  font-size: 24px;
-}
-
-.sellButton {
-  flex-shrink: 0;
-  padding: 12px 24px;
-  border-radius: 8px;
-  background: var(--brand-primary);
-  color: #fff;
-  font-weight: 600;
-}
-
-.sellButton:hover {
-  background: var(--brand-primary-hover);
 }
 
 .legal {
@@ -225,30 +129,9 @@
   color: var(--brand-muted);
 }
 
-@media (max-width: 960px) {
-  .heroCards {
-    display: none;
-  }
-}
-
 @media (max-width: 640px) {
-  .hero {
-    padding: 40px 0;
-  }
-
-  .sell {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 24px;
-  }
-
   .sets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-  }
-
-  .deck {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
   }
 }

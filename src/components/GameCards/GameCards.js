@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { GAMES, getGameHref } from '../../lib/games';
+import { CardIcon } from '../CardScene/CardScene';
 import styles from './GameCards.module.css';
 
 export default function GameCards({ title, exclude = '' }) {
@@ -13,10 +14,10 @@ export default function GameCards({ title, exclude = '' }) {
               <Link
                 href={getGameHref(game)}
                 className={styles.card}
-                style={{ '--game-from': game.colors.from, '--game-to': game.colors.to }}
+                style={{ '--game-from': game.background.from, '--game-to': game.background.to }}
               >
                 <span className={styles.name}>{game.name}</span>
-                <span className={styles.tagline}>{game.tagline}</span>
+                <CardIcon {...game.scene.cards.at(-1)} className={styles.icon} />
               </Link>
             </li>
           ))}

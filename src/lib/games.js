@@ -1,6 +1,7 @@
 // The games with their own landing page. To add one, add an entry here: the page, the menu,
 // the home page and the sitemap all read from this list.
 //
+// scene picks the drawings of its illustration, from components/CardScene/shapes.js.
 // tcgCategoryIds are the TCGplayer categories (https://tcgcsv.com/tcgplayer/categories).
 
 export const GAMES = [
@@ -9,7 +10,15 @@ export const GAMES = [
     name: 'Riftbound',
     fullName: 'Riftbound: League of Legends TCG',
     tcgCategoryIds: [89],
-    colors: { from: '#082f3a', to: '#0e7490' },
+    background: { from: '#b5e3e0', to: '#dccbf6' },
+    scene: {
+      hat: 'crown',
+      cards: [
+        { motif: 'sword', color: 'sky' },
+        { motif: 'shield', color: 'pink' },
+        { motif: 'crystal', color: 'mint' }
+      ]
+    },
     tagline: 'Leyendas, campeones y runas del juego de cartas de League of Legends.',
     deck: [
       { amount: '40', label: 'cartas en el mazo principal, con tu campeón elegido' },
@@ -25,7 +34,15 @@ export const GAMES = [
     name: 'Pokémon',
     fullName: 'Pokémon TCG',
     tcgCategoryIds: [3],
-    colors: { from: '#172554', to: '#1d4ed8' },
+    background: { from: '#ffe08a', to: '#f8d9e8' },
+    scene: {
+      hat: 'cap',
+      cards: [
+        { motif: 'drop', color: 'sky' },
+        { motif: 'flame', color: 'pink' },
+        { motif: 'bolt', color: 'yellow' }
+      ]
+    },
     tagline: 'Cartas para jugar, completar tu colección o encontrar a tu Pokémon favorito.',
     deck: [
       { amount: '60', label: 'cartas exactas en el mazo' },
@@ -40,7 +57,15 @@ export const GAMES = [
     name: 'One Piece',
     fullName: 'One Piece Card Game',
     tcgCategoryIds: [68],
-    colors: { from: '#450a0a', to: '#b91c1c' },
+    background: { from: '#a9d4f5', to: '#ffd3df' },
+    scene: {
+      hat: 'captain',
+      cards: [
+        { motif: 'anchor', color: 'sky' },
+        { motif: 'compass', color: 'yellow' },
+        { motif: 'ship', color: 'pink' }
+      ]
+    },
     tagline: 'Arma tu tripulación con líderes, personajes y eventos de One Piece.',
     deck: [
       { amount: '1', label: 'líder, que define los colores del mazo' },
@@ -55,7 +80,15 @@ export const GAMES = [
     name: 'Magic',
     fullName: 'Magic: The Gathering',
     tcgCategoryIds: [1],
-    colors: { from: '#2e1065', to: '#7e22ce' },
+    background: { from: '#cdb8f2', to: '#f8d9e8' },
+    scene: {
+      hat: 'wizard',
+      cards: [
+        { motif: 'moon', color: 'yellow' },
+        { motif: 'potion', color: 'mint' },
+        { motif: 'star', color: 'lilac' }
+      ]
+    },
     tagline: 'Desde tu próximo comandante hasta las cartas que le faltan a tu mazo.',
     deck: [
       { amount: '60', label: 'cartas como mínimo en Standard, Pioneer y Modern' },

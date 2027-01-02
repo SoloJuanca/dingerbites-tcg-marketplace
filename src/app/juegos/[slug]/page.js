@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Header from '../../../components/Header/Header';
 import Footer from '../../../components/Footer/Footer';
+import Hero from '../../../components/Hero/Hero';
+import DeckBand from '../../../components/DeckBand/DeckBand';
+import SellBand from '../../../components/SellBand/SellBand';
 import GameCards from '../../../components/GameCards/GameCards';
 import HomeProductSection from '../../../components/HomeProductSection/HomeProductSection';
 import { getGameBySlug, getGameCatalogHref, getGameHref } from '../../../lib/games';
@@ -10,8 +13,6 @@ import styles from '../juegos.module.css';
 
 // Prices and stock come from the database on every visit, never while building the site.
 export const dynamic = 'force-dynamic';
-
-const HERO_CARDS = 3;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -45,50 +46,40 @@ export default async function GamePage({ params }) {
   if (!game) notFound();
 
   const landing = await loadLanding(game);
-  const cards = landing?.cards || [];
-  const sets = landing?.sets || [];
-  const heroImages = cards.filter((card) => card.image).slice(0, HERO_CARDS);
+  const { hasOffers = false, cards = [], sealed = [], sets = [], decks = [] } = landing || {};
+  const shortcuts = [
+    hasOffers && ['#cartas', 'A la venta'],
+    ['#decks', 'Decks'],
+    sealed.length > 0 && ['#sellado', 'Producto sellado'],
+    sets.length > 0 && ['#sets', 'Sets']
+  ].filter(Boolean);
 
   return (
     <>
       <Header />
-      <main style={{ '--game-from': game.colors.from, '--game-to': game.colors.to }}>
-        <section className={styles.hero}>
-          <div className={`container ${styles.heroInner}`}>
-            <div className={styles.heroText}>
-              <h1 className={styles.heroTitle}>{game.fullName}</h1>
-              <p className={styles.heroTagline}>{game.tagline}</p>
-              <form action="/catalog" className={styles.search} role="search">
-                <input type="hidden" name="tcgCategoryId" value={game.tcgCategoryIds.join(',')} />
-                <input type="hidden" name="inStockOnly" value="false" />
-                <input
-                  type="search"
-                  name="q"
-                  required
-                  className={styles.searchInput}
-                  placeholder="Busca una carta"
-                  aria-label={`Buscar cartas de ${game.name}`}
-                />
-                <button type="submit" className={styles.searchButton}>Buscar</button>
-              </form>
-              {landing?.hasOffers && (
-                <Link href={getGameCatalogHref(game)} className={styles.heroLink}>
-                  Ver todo lo que está a la venta
-                </Link>
-              )}
-            </div>
-            {heroImages.length === HERO_CARDS && (
-              <div className={styles.heroCards} aria-hidden="true">
-                {heroImages.map((card) => (
-                  <img key={card.id} src={card.image} alt="" className={styles.heroCard} />
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
+      <main>
+        <Hero title={game.fullName} text={game.tagline} scene={game.scene} background={game.background}>
+          <form action="/catalog" className={styles.search} role="search">
+            <input type="hidden" name="tcgCategoryId" value={game.tcgCategoryIds.join(',')} />
+            <input type="hidden" name="inStockOnly" value="false" />
+            <input
+              type="search"
+              name="q"
+              required
+              className={styles.searchInput}
+              placeholder="Busca una carta"
+              aria-label={`Buscar cartas de ${game.name}`}
+            />
+            <button type="submit" className={styles.searchButton}>Buscar</button>
+          </form>
+          <nav className={styles.shortcuts} aria-label={`Secciones de ${game.name}`}>
+            {shortcuts.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+          </nav>
+        </Hero>
 
-        {landing?.hasOffers ? (
+        {hasOffers ? (
           <HomeProductSection
+            id="cartas"
             title="Recién llegadas"
             products={cards}
             viewAllHref={getGameCatalogHref(game)}
@@ -107,16 +98,19 @@ export default async function GamePage({ params }) {
           />
         )}
 
-        {landing?.sealed.length > 0 && (
+        <DeckBand game={game} decks={decks} />
+
+        {sealed.length > 0 && (
           <HomeProductSection
+            id="sellado"
             title="Producto sellado"
-            products={landing.sealed}
+            products={sealed}
             viewAllHref={getGameCatalogHref(game, { condition: 'SEALED' })}
           />
         )}
 
         {sets.length > 0 && (
-          <section className={styles.section}>
+          <section id="sets" className={styles.section}>
             <div className="container">
               <h2 className={styles.sectionTitle}>Sets más recientes</h2>
               <ul className={styles.sets}>
@@ -138,33 +132,7 @@ export default async function GamePage({ params }) {
           </section>
         )}
 
-        <section className={styles.section}>
-          <div className="container">
-            <h2 className={styles.sectionTitle}>Qué lleva un mazo de {game.name}</h2>
-            <dl className={styles.deck}>
-              {game.deck.map(({ amount, label }) => (
-                <div key={label} className={styles.deckItem}>
-                  <dt className={styles.deckAmount}>{amount}</dt>
-                  <dd>{label}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className={styles.deckNote}>{game.deckNote}</p>
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <div className="container">
-            <div className={styles.sell}>
-              <div>
-                <h2 className={styles.sellTitle}>¿Tienes cartas de {game.name} que ya no usas?</h2>
-                <p>Crea tu cuenta de vendedor y publícalas en el marketplace.</p>
-              </div>
-              <Link href="/auth/register?vendor=1" className={styles.sellButton}>Quiero vender</Link>
-            </div>
-          </div>
-        </section>
-
+        <SellBand gameName={game.name} />
         <GameCards title="Otros juegos" exclude={game.slug} />
 
         <p className={`container ${styles.legal}`}>
