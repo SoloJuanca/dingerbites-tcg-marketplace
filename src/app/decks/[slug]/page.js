@@ -33,6 +33,9 @@ export default async function DeckPage({ params }) {
       <Header />
       <main className={styles.page}>
         <Link href={`/decks?juego=${game.slug}`} className={styles.back}>Decks de {game.name}</Link>
+        {deck.partner_slug && (
+          <p>Compartido por <Link href={`/partners/${deck.partner_slug}`} className={styles.back}>{deck.partner_name}</Link></p>
+        )}
         <DeckView view={view} deck={deck} heading="h1" />
         {deck.description && <p className={styles.intro}>{deck.description}</p>}
         {deck.source_url && (
