@@ -5,6 +5,10 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useCart } from '../../lib/CartContext';
 import { useAuth } from '../../lib/AuthContext';
+import { CONDITIONS, getConditionLabel, getLanguageLabel } from '../../lib/offerLabels';
+import CardDetails from '../CardDetails/CardDetails';
+import { ConditionBadge, LanguageBadge, RarityBadge } from '../CardBadges/CardBadges';
+import PriceHistoryChart from '../PriceHistoryChart/PriceHistoryChart';
 import ProductQuestions from '../ProductQuestions/ProductQuestions';
 import ProductReviews from '../ProductReviews/ProductReviews';
 import styles from './CardProductPage.module.css';
@@ -40,13 +44,25 @@ function MarketPrices({ card }) {
   );
 }
 
-export default function CardProductPage({ card }) {
+// Each one appears only when the offers differ in it.
+const OFFER_FILTERS = [
+  { field: 'condition', label: 'Condición', all: 'Todas', getLabel: getConditionLabel },
+  { field: 'language', label: 'Idioma', all: 'Todos', getLabel: getLanguageLabel },
+  { field: 'printing', label: 'Versión', all: 'Todas', getLabel: (value) => value }
+];
+
+export default function CardProductPage({ card, priceHistory }) {
   const { addToCartWithSync } = useCart();
   const { user, apiRequest } = useAuth();
   const [quantities, setQuantities] = useState({});
 
-  const platformOffers = (card.offers || []).filter((o) => o.is_platform);
-  const vendorOffers = (card.offers || []).filter((o) => !o.is_platform);
+  const [chosen, setChosen] = useState({});
+
+  const offers = card.offers || [];
+  const filters = OFFER_FILTERS
+    .map((filter) => ({ ...filter, values: [...new Set(offers.map((offer) => offer[filter.field]))] }))
+    .filter((filter) => filter.values.length > 1);
+  const visibleOffers = offers.filter((offer) => filters.every(({ field }) => !chosen[field] || offer[field] === chosen[field]));
 
   async function handleAdd(offer) {
     const qty = Math.max(1, Math.floor(Number(quantities[offer.id])) || 1);
@@ -62,6 +78,7 @@ export default function CardProductPage({ card }) {
       vendor_name: offer.vendor_name,
       condition: offer.condition,
       printing: offer.printing,
+      language: offer.language,
       stock_quantity: offer.stock_quantity - offer.reserved_quantity
     };
     try {
@@ -85,13 +102,17 @@ export default function CardProductPage({ card }) {
     else toast.error('No se pudo crear el recordatorio');
   }
 
-  function renderOffer(offer, highlight = false) {
+  function renderOffer(offer) {
     const available = offer.stock_quantity - offer.reserved_quantity;
     return (
-      <article key={offer.id} className={highlight ? styles.offerPrimary : styles.offer}>
+      <article key={offer.id} className={offer.is_platform ? styles.offerPrimary : styles.offer}>
         <div>
           <strong>{offer.vendor_name}</strong>
-          <p>{offer.condition} · {offer.printing} · {offer.language}</p>
+          <p className={styles.badges}>
+            <ConditionBadge code={offer.condition} />
+            <LanguageBadge code={offer.language} />
+            {offer.printing}
+          </p>
           <p>Disponible: {available}</p>
         </div>
         <div className={styles.offerActions}>
@@ -126,8 +147,9 @@ export default function CardProductPage({ card }) {
         <div>
           <p className={styles.set}>{card.tcg_group_name}</p>
           <h1>{card.name}</h1>
-          <p className={styles.meta}>
-            {[card.tcg_category_name, card.collector_number, card.rarity].filter(Boolean).join(' · ')}
+          <p className={styles.badges}>
+            {[card.tcg_category_name, card.collector_number].filter(Boolean).join(' · ')}
+            <RarityBadge rarity={card.rarity} categoryId={card.tcg_category_id} />
           </p>
           <MarketPrices card={card} />
           <Link href="/catalog" className={styles.back}>← Volver al catálogo</Link>
@@ -137,9 +159,40 @@ export default function CardProductPage({ card }) {
       <section className={styles.offersSection}>
         <h2>Ofertas disponibles</h2>
         <p className={styles.note}>Dingerbites primero, luego otros vendedores por precio.</p>
-        {platformOffers.map((offer) => renderOffer(offer, true))}
-        {vendorOffers.map((offer) => renderOffer(offer))}
-        {(!card.offers || card.offers.length === 0) && (
+        {filters.length > 0 && (
+          <div className={styles.filters}>
+            {filters.map(({ field, label, all, values, getLabel }) => (
+              <label key={field}>
+                {label}
+                <select value={chosen[field] || ''} onChange={(e) => setChosen({ ...chosen, [field]: e.target.value })}>
+                  <option value="">{all}</option>
+                  {values.map((value) => <option key={value} value={value}>{getLabel(value)}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
+        {visibleOffers.map(renderOffer)}
+        {offers.length > 0 && visibleOffers.length === 0 && (
+          <p>
+            Ninguna oferta tiene esa combinación.{' '}
+            <button type="button" className={styles.linkButton} onClick={() => setChosen({})}>Ver todas</button>
+          </p>
+        )}
+        {offers.some((offer) => offer.condition !== 'SEALED') && (
+          <details className={styles.guide}>
+            <summary>¿Qué significa cada condición?</summary>
+            <dl>
+              {CONDITIONS.map((condition) => (
+                <div key={condition.value}>
+                  <dt><ConditionBadge code={condition.value} /></dt>
+                  <dd>{condition.description}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
+        {offers.length === 0 && (
           <div>
             <p>No hay stock disponible en este momento.</p>
             <button type="button" className={styles.button} onClick={handleStockAlert}>
@@ -148,6 +201,11 @@ export default function CardProductPage({ card }) {
           </div>
         )}
       </section>
+
+      <div className={styles.info}>
+        <CardDetails card={card} />
+        <PriceHistoryChart history={priceHistory} />
+      </div>
 
       <ProductReviews productId={card.id} />
       <ProductQuestions cardSlug={card.slug} />

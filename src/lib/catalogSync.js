@@ -1,4 +1,5 @@
 import * as catalog from './db/catalog';
+import { markWeekComplete } from './db/priceHistory';
 import { refreshExchangeRate } from './exchangeRate';
 import { TcgcsvError, fetchGames, fetchLastBuild, fetchPrices, fetchProducts, fetchSets } from './tcgcsvClient';
 
@@ -40,6 +41,7 @@ export async function runCatalogSync({ budgetMs }) {
     const set = await catalog.claimSet(version);
     if (!set) {
       result.is_finished = true;
+      await markWeekComplete(version);
       await catalog.markSyncFinished();
       break;
     }

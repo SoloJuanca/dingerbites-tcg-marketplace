@@ -80,6 +80,22 @@
   color: var(--brand-primary);
 }
 
+.decksLink {
+  margin-left: 24px;
+  color: var(--brand-muted);
+  font-weight: 500;
+}
+
+.decksLink:hover {
+  color: var(--brand-primary);
+}
+
+@media (max-width: 768px) {
+  .decksLink {
+    display: none;
+  }
+}
+
 .actions {
   display: flex;
   align-items: center;

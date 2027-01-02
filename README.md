@@ -53,11 +53,27 @@ npm run lint
 
 Las pruebas **vacían** la base que indiques, por eso usan `TEST_DATABASE_URL` y exigen que su nombre contenga `test`. En GitHub se ejecutan en cada pull request.
 
+## Juegos
+
+Cada juego tiene su página en `/juegos/<slug>`. Para agregar otro, añade una entrada en `src/lib/games.js`: la página, el menú, el inicio y el sitemap salen de esa lista.
+
 ## Roles
 
 - **Comprador** (`user`): catálogo, carrito, checkout
 - **Vendedor** (`vendor`): `/vendor` — CLABE, dirección origen, publicar ofertas TCG, pedidos y pagos
 - **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, pagos, sync, reclamos
+
+## Datos de las cartas e histórico
+
+### Histórico de precios
+
+- `card_price_weeks` guarda un precio por semana de cada versión de todas las cartas. La actualización diaria agrega el de cada jueves.
+- Para llenar el pasado, después de la primera importación completa corre una vez `npm run prices:backfill` con `DATABASE_URL`. Descarga de [tcgcsv](https://tcgcsv.com/faq) un archivo por semana desde el 8 de febrero de 2024. Si se corta, vuelve a correrlo: sigue donde se quedó. Córrelo también al activar otro juego.
+- La gráfica convierte todas las fechas con el dólar de hoy, para que solo se mueva cuando cambia la carta.
+
+### Datos de cada carta
+
+`cards.attributes` guarda los campos que TCGplayer publica de cada carta (PS, costo, color, texto...). `src/lib/cardDetails.js` define cuáles se muestran en cada juego y cómo se llaman en español. Las condiciones y los idiomas de las ofertas están en `src/lib/offerLabels.js`.
 
 ## Validación de vendedores
 
@@ -79,6 +95,26 @@ Las cartas y los precios de mercado vienen de TCGplayer a través de [tcgcsv.com
 - Empiezan activos Magic, Pokémon, One Piece y Riftbound.
 - `card_prices` guarda el precio actual de cada versión (`printing`) en dólares. `card_price_history` guarda los cambios de las cartas que alguien ha publicado.
 - El tipo de cambio sale de [Frankfurter](https://www.frankfurter.dev/docs/) cada día. Si falla, sigue el último guardado. Los pesos se calculan al leer.
+
+## Decks
+
+En `/decks` el comprador pega o sube su lista (Riftbound, Pokémon, One Piece o Magic), ve quién vende cada carta y llena su carrito. Los decks que ofrece el sitio se administran en `/admin/decks`.
+
+- **Vista:** `DeckView` dibuja el deck por tipo de carta o como lista, con las imágenes y los tipos de TCGplayer. Los tipos salen de `cards.attributes` (migración 006); sin ella, las cartas quedan en un solo grupo.
+- **Decks iniciales:** `npm run db:seed-decks` agrega los de `scripts/starter-decks.mjs`. RiftDecks no permite copiar sus listas sin permiso escrito.
+- **Lectura:** `src/lib/decks/parseDeck.js` entiende el texto que exportan los constructores de decks.
+- **Qué cuenta como la misma carta:** en Magic y Riftbound, cualquier impresión con ese nombre. En One Piece, cualquier arte con ese número. En Pokémon, nombre y número; en entrenadores y energías basta el nombre.
+- **Qué oferta se elige:** la combinación con menor total. Por omisión suma un envío estimado de $89 por vendedor (`ESTIMATED_SHIPPING_MXN`), así que puede preferir menos vendedores. Nunca omite una carta para ahorrar.
+
+## Partners
+
+Influencers y gente de la comunidad con página pública en `/partners/<nombre>`. Publican videos, blogs y decks desde `/partner`.
+
+- **Invitación:** solo un admin las crea, en `/admin/partners`. El enlace sirve una vez, vence en 14 días y es para un solo correo. Si ya hay cuenta, su dueño debe iniciar sesión; si no, la crea al aceptar.
+- **No es un rol:** un comprador, vendedor o admin también puede ser partner. `users.is_partner` se calcula desde la tabla `partners` (migración 009).
+- **Videos:** se enlazan desde YouTube, TikTok o Instagram (`src/lib/partners/video.js`); no se suben archivos. Las imágenes van a Firebase Storage.
+- **Moderación:** se publica al momento. En `/admin/partners` se oculta una publicación o se desactiva al partner, y el partner no puede revertirlo.
+- **Decks:** usan la tabla `decks` con `partner_id`. Los del sitio lo tienen vacío.
 
 ## Pagos
 

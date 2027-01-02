@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../lib/AuthContext';
 import { useWishlist } from '../../lib/WishlistContext';
 import { trackSelectItem } from '../../lib/analytics';
+import { ConditionBadge, LanguageBadge, RarityBadge } from '../CardBadges/CardBadges';
 import Icon from '../Icon/Icon';
 import styles from './ProductCard.module.css';
 
@@ -113,6 +114,12 @@ export default function ProductCard({ product }) {
         <Link href={`/cards/${product.slug}`} className={styles.nameLink} onClick={handleSelectItem}>
           <h3 className={styles.name}>{product.name}</h3>
         </Link>
+        <p className={styles.set}>{[product.tcg_group_name, product.collector_number].filter(Boolean).join(' · ')}</p>
+        <div className={styles.badges}>
+          <RarityBadge rarity={product.rarity} categoryId={product.tcg_category_id} />
+          {product.conditions?.map((code) => <ConditionBadge key={code} code={code} isCompact />)}
+          {product.languages?.map((code) => <LanguageBadge key={code} code={code} />)}
+        </div>
         <div className={styles.footer}>
           <span className={styles.price}>
             {isOutOfStock ? 'Sin ofertas' : `Desde ${formatPrice(displayPrice)}`}

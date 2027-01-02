@@ -3,6 +3,8 @@ import { cardSlug } from '../cardSlug';
 import { getUsdToMxn, toMxn } from '../exchangeRate';
 import { getTcgMinPriceForSubType } from '../currency';
 import { pickMainPrice } from '../printing';
+import { readAttributes } from '../cardDetails';
+import { saveWeekPrices } from './priceHistory';
 
 // The imported catalog: games, sets, cards and their market prices.
 
@@ -132,20 +134,22 @@ export async function saveSet(set, { products, prices, version }) {
     if (products) {
       await client.query(
         `INSERT INTO cards (tcg_product_id, tcg_category_id, tcg_group_id, tcg_category_name, tcg_group_name,
-                            name, slug, image_url, collector_number, rarity)
-         SELECT p.id, $2, $3, $4, $5, p.name, p.slug, p.image_url, p.number, p.rarity
+                            name, slug, image_url, collector_number, rarity, attributes)
+         SELECT p.id, $2, $3, $4, $5, p.name, p.slug, p.image_url, p.number, p.rarity, p.attributes
          FROM jsonb_to_recordset($1::jsonb)
-           AS p(id bigint, name text, slug text, image_url text, number text, rarity text)
+           AS p(id bigint, name text, slug text, image_url text, number text, rarity text, attributes jsonb)
          ON CONFLICT (tcg_product_id) DO UPDATE SET
            tcg_category_id = EXCLUDED.tcg_category_id, tcg_group_id = EXCLUDED.tcg_group_id,
            tcg_category_name = EXCLUDED.tcg_category_name, tcg_group_name = EXCLUDED.tcg_group_name,
            name = EXCLUDED.name, image_url = COALESCE(EXCLUDED.image_url, cards.image_url),
-           collector_number = EXCLUDED.collector_number, rarity = EXCLUDED.rarity
+           collector_number = EXCLUDED.collector_number, rarity = EXCLUDED.rarity,
+           attributes = EXCLUDED.attributes
          WHERE (cards.tcg_category_id, cards.tcg_group_id, cards.tcg_category_name, cards.tcg_group_name,
-                cards.name, cards.image_url, cards.collector_number, cards.rarity)
+                cards.name, cards.image_url, cards.collector_number, cards.rarity, cards.attributes)
            IS DISTINCT FROM
                (EXCLUDED.tcg_category_id, EXCLUDED.tcg_group_id, EXCLUDED.tcg_category_name, EXCLUDED.tcg_group_name,
-                EXCLUDED.name, COALESCE(EXCLUDED.image_url, cards.image_url), EXCLUDED.collector_number, EXCLUDED.rarity)`,
+                EXCLUDED.name, COALESCE(EXCLUDED.image_url, cards.image_url), EXCLUDED.collector_number, EXCLUDED.rarity,
+                EXCLUDED.attributes)`,
         [
           JSON.stringify(products.map((product) => ({
             id: product.productId,
@@ -153,7 +157,8 @@ export async function saveSet(set, { products, prices, version }) {
             slug: cardSlug(product.name, product.productId),
             image_url: product.imageUrl || null,
             number: extended(product, 'Number'),
-            rarity: extended(product, 'Rarity')
+            rarity: extended(product, 'Rarity'),
+            attributes: readAttributes(product.extendedData)
           }))),
           set.category_id, set.group_id, set.game_name, set.name
         ]
@@ -209,6 +214,7 @@ export async function saveSet(set, { products, prices, version }) {
        ON CONFLICT (card_id, source, printing, day) DO UPDATE SET market_usd = EXCLUDED.market_usd`,
       [set.group_id, version]
     );
+    await saveWeekPrices(client, set.group_id, version);
 
     await client.query(
       `UPDATE tcg_sets SET prices_version = $2, retry_at = NULL, sync_error = NULL,
@@ -274,7 +280,7 @@ async function withPrintings(cards) {
 
 export async function listSetCards(groupId) {
   const { rows } = await query(
-    `SELECT c.id, c.tcg_product_id, c.name, c.collector_number, c.rarity, c.image_url
+    `SELECT c.id, c.tcg_product_id, c.name, c.collector_number, c.rarity, c.image_url, c.tcg_category_id, c.tcg_group_name
      FROM cards c JOIN tcg_games g ON g.category_id = c.tcg_category_id
      WHERE c.tcg_group_id = $1 AND c.is_active AND g.is_enabled
      ORDER BY c.name, c.collector_number`,

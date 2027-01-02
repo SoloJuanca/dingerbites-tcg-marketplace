@@ -1,0 +1,340 @@
+.deck {
+  border-radius: 16px;
+  background:
+    linear-gradient(rgba(15, 10, 30, 0.48), rgba(15, 10, 30, 0.72)),
+    linear-gradient(135deg, var(--deck-from), var(--deck-to));
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  padding: 24px;
+  background: linear-gradient(90deg, var(--deck-from), var(--deck-to));
+}
+
+.domains {
+  display: flex;
+}
+
+/* The symbol sits in the upper half of the rune card. */
+.domain {
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background-position: 50% 33%;
+  background-size: 180%;
+}
+
+.domain + .domain {
+  margin-left: -8px;
+}
+
+.names {
+  flex: 1 1 256px;
+}
+
+.placing {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.title {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.event {
+  flex: 1 1 320px;
+}
+
+.eventName {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14px;
+  list-style: none;
+}
+
+.facts li,
+.groupTitle,
+.mode,
+.modeActive {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px 0;
+}
+
+.modes {
+  display: flex;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mode,
+.modeActive {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.modeActive {
+  background: #ffffff;
+  color: #2e1065;
+}
+
+.mode:focus-visible,
+.modeActive:focus-visible,
+.tile:focus-visible,
+.wideTile:focus-visible,
+.row:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.visual,
+.list {
+  display: grid;
+  gap: 24px 32px;
+  padding: 24px;
+}
+
+.groupTitle {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.groupTitle span:last-child {
+  margin-left: auto;
+}
+
+/* Visual */
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.zone {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 24px 16px;
+  min-width: 0;
+}
+
+.battlefield,
+.rune {
+  grid-column: 1 / -1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 16px 8px;
+  list-style: none;
+}
+
+.zone .tiles {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.zone .rune .tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.wideTiles {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+}
+
+.tile,
+.wideTile {
+  position: relative;
+  display: block;
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease;
+}
+
+.wideTile {
+  aspect-ratio: 7 / 5;
+}
+
+a.tile:hover,
+a.wideTile:hover {
+  transform: translateY(-4px);
+}
+
+.tile img,
+.wideTile img {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.wideTile .turned {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 71.43%;
+  height: 140%;
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.noImage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 8px;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  border-radius: 8px;
+  background: #1e1b3a;
+  font-size: 14px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+/* List */
+.list .zone {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.list .main .rows,
+.list .side .rows {
+  columns: 2 240px;
+}
+
+.rows {
+  list-style: none;
+}
+
+.rows li {
+  break-inside: avoid;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+a.row:hover {
+  text-decoration: underline;
+}
+
+.thumb {
+  flex-shrink: 0;
+  width: 48px;
+  height: 32px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+/* The illustration is in the upper half of the card. */
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+
+.thumb .wideThumb {
+  object-position: center;
+}
+
+.quantity {
+  min-width: 24px;
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+@media (min-width: 861px) {
+  .withZones {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+  }
+
+  .withZones .zone {
+    grid-row: span 2;
+  }
+
+  .list.withZones {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .header,
+  .visual,
+  .list {
+    padding: 16px;
+  }
+
+  .toolbar {
+    padding: 16px 16px 0;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .wideTiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}

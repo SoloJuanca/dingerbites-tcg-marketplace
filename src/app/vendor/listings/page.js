@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import VendorLayout from '../../../components/vendor/VendorLayout/VendorLayout';
+import { ConditionBadge, LanguageBadge } from '../../../components/CardBadges/CardBadges';
 import { getAuthToken } from '../../../lib/auth-client';
 import styles from '../vendor.module.css';
 
@@ -23,7 +24,11 @@ export default function VendorListingsPage() {
             <article key={offer.id} className={styles.listItem}>
               <div>
                 <strong>{offer.card_name}</strong>
-                <p>{offer.condition} · {offer.printing} · Stock: {offer.stock_quantity}</p>
+                <p className={styles.badges}>
+                  <ConditionBadge code={offer.condition} />
+                  <LanguageBadge code={offer.language} />
+                  {offer.printing} · Stock: {offer.stock_quantity}
+                </p>
               </div>
               <strong>${Number(offer.price).toFixed(2)} MXN</strong>
             </article>

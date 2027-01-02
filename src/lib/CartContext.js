@@ -107,6 +107,7 @@ export function CartProvider({ children }) {
     vendor_name: item.vendor_name,
     condition: item.condition,
     printing: item.printing,
+    language: item.language,
     stock_quantity: item.stock_quantity
   }), []);
 
@@ -211,6 +212,32 @@ export function CartProvider({ children }) {
         payload: { ...product, quantityToAdd: quantity }
       });
     }
+  }, [mapDbCartItem]);
+
+  // Agrega muchas ofertas de una vez (un deck). Devuelve cuántas unidades entraron.
+  const addManyToCart = useCallback(async (products, user, apiRequest) => {
+    let added;
+    if (user && apiRequest) {
+      const response = await apiRequest('/api/cart', {
+        method: 'POST',
+        body: JSON.stringify({ add: products.map((item) => ({ offerId: item.id, quantity: item.quantity })) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'No se pudo agregar al carrito');
+      dispatch({ type: 'LOAD_CART', payload: data.items.map(mapDbCartItem) });
+      added = data.added;
+    } else {
+      const inCart = new Map(itemsRef.current.map((item) => [item.id, item.quantity]));
+      added = products.reduce((sum, item) => {
+        const current = inCart.get(item.id) || 0;
+        const next = Math.max(current, Math.min(current + item.quantity, item.stock_quantity));
+        inCart.set(item.id, next);
+        return sum + next - current;
+      }, 0);
+      products.forEach((item) => dispatch({ type: 'ADD_TO_CART', payload: { ...item, quantityToAdd: item.quantity } }));
+    }
+    products.forEach((item) => trackAddToCart(item, item.quantity));
+    return added;
   }, [mapDbCartItem]);
 
   // Remove item from cart with database sync
@@ -333,6 +360,7 @@ export function CartProvider({ children }) {
     getTotalPrice,
     syncCartWithDatabase,
     addToCartWithSync,
+    addManyToCart,
     removeFromCartWithSync,
     updateQuantityWithSync,
     getCartQuantityByProductId

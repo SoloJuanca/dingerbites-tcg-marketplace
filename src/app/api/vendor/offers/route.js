@@ -5,8 +5,8 @@ import { getListableCard } from '../../../../lib/db/catalog';
 import { publishOffer } from '../../../../lib/db/offers';
 import { getAvailableStock } from '../../../../lib/db/savedCards';
 import { notifyIfRestocked } from '../../../../lib/stockAlerts';
+import { CONDITIONS, LANGUAGES } from '../../../../lib/offerLabels';
 
-const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DM', 'SEALED', 'OPENED'];
 const PUBLISH_ERRORS = {
   NOT_ALLOWED: () => 'Tu tienda no puede publicar en este momento',
   PRICE_LIMIT: (limit) => `Por ahora puedes publicar cartas de hasta $${limit} MXN`,
@@ -51,11 +51,11 @@ export async function POST(request) {
   if (!Number.isSafeInteger(tcg_product_id)) {
     return NextResponse.json({ error: 'Selecciona una carta TCG' }, { status: 400 });
   }
-  if (!CONDITIONS.includes(condition)) {
+  if (!CONDITIONS.some((item) => item.value === condition)) {
     return NextResponse.json({ error: 'Condición inválida' }, { status: 400 });
   }
-  if (!/^[A-Z]{2}$/.test(language)) {
-    return NextResponse.json({ error: 'Escribe el idioma con dos letras, por ejemplo EN o ES' }, { status: 400 });
+  if (!LANGUAGES.some((item) => item.value === language)) {
+    return NextResponse.json({ error: 'Elige el idioma de la carta' }, { status: 400 });
   }
   if (!Number.isInteger(Number(stock_quantity)) || Number(stock_quantity) < 1) {
     return NextResponse.json({ error: 'Cantidad inválida' }, { status: 400 });
