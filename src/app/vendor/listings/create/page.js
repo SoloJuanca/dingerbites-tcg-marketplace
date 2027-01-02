@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import VendorLayout from '../../../../components/vendor/VendorLayout/VendorLayout';
 import TcgProductSelector from '../../../../components/admin/TcgProductSelector/TcgProductSelector';
+import { RarityBadge } from '../../../../components/CardBadges/CardBadges';
 import { getAuthToken } from '../../../../lib/auth-client';
+import { LANGUAGES, getCondition, getConditionLabel, getConditionsFor } from '../../../../lib/offerLabels';
 import styles from '../../vendor.module.css';
 
-const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DM', 'SEALED', 'OPENED'];
 const formatPrice = (value) => value.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
 export default function VendorCreateListingPage() {
@@ -29,6 +30,7 @@ export default function VendorCreateListingPage() {
   function chooseCard(next) {
     setCard(next);
     setNotice(null);
+    if (next) setCondition(getConditionsFor(next)[0].value);
     choosePrinting(next?.printings[0]?.printing || 'Normal', next?.printings || []);
   }
 
@@ -63,7 +65,13 @@ export default function VendorCreateListingPage() {
         <TcgProductSelector onSelect={chooseCard} />
         {card && (
           <form className={styles.form} onSubmit={handleSubmit}>
-            <p><strong>{card.name}</strong></p>
+            <div>
+              <strong>{card.name}</strong>
+              <p className={styles.badges}>
+                {[card.tcg_group_name, card.collector_number].filter(Boolean).join(' · ')}
+                <RarityBadge rarity={card.rarity} categoryId={card.tcg_category_id} />
+              </p>
+            </div>
             <div className={styles.field}>
               <label htmlFor="printing">Versión</label>
               <select id="printing" value={printing} onChange={(e) => choosePrinting(e.target.value)}>
@@ -75,12 +83,15 @@ export default function VendorCreateListingPage() {
             <div className={styles.field}>
               <label htmlFor="condition">Condición</label>
               <select id="condition" value={condition} onChange={(e) => setCondition(e.target.value)}>
-                {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                {getConditionsFor(card).map(({ value }) => <option key={value} value={value}>{getConditionLabel(value)}</option>)}
               </select>
+              <small>{getCondition(condition).description}</small>
             </div>
             <div className={styles.field}>
               <label htmlFor="language">Idioma</label>
-              <input id="language" value={language} required onChange={(e) => setLanguage(e.target.value)} />
+              <select id="language" value={language} onChange={(e) => setLanguage(e.target.value)}>
+                {LANGUAGES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
             </div>
             <div className={styles.field}>
               <label htmlFor="stock">Cantidad</label>

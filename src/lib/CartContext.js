@@ -107,6 +107,7 @@ export function CartProvider({ children }) {
     vendor_name: item.vendor_name,
     condition: item.condition,
     printing: item.printing,
+    language: item.language,
     stock_quantity: item.stock_quantity
   }), []);
 

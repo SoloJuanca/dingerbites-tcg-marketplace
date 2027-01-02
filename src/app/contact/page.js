@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
 import Icon from '../../components/Icon/Icon';
@@ -35,15 +34,6 @@ export default function ContactPage() {
                   <Icon name="chat" size={24} />
                   Contactar por WhatsApp
                 </a>
-              </div>
-              <div className={styles.heroImage}>
-                <Image
-                  src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500&h=400&fit=crop&crop=center"
-                  alt="Contacto"
-                  width={500}
-                  height={400}
-                  className={styles.contactImage}
-                />
               </div>
             </div>
           </div>

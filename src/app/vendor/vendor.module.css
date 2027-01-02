@@ -37,6 +37,7 @@
 
 .field input,
 .field select {
+  background: #fff;
   padding: 12px 16px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -57,7 +58,7 @@
 }
 
 .button {
-  background: #2563eb;
+  background: var(--brand-primary);
   color: #fff;
 }
 
@@ -93,6 +94,13 @@
   justify-content: space-between;
   gap: 16px;
   align-items: center;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .field textarea {

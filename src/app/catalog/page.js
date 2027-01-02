@@ -2,18 +2,9 @@ import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
 import CatalogClient from '../../components/Catalog/CatalogClient';
 import { searchCards, getCategoryFacetCounts } from '../../lib/search/catalogSearch';
+import { CONDITIONS, LANGUAGES, getConditionLabel } from '../../lib/offerLabels';
 
 export const dynamic = 'force-dynamic';
-
-const TCG_CONDITIONS = [
-  { value: 'NM', label: 'Near Mint' },
-  { value: 'LP', label: 'Lightly Played' },
-  { value: 'MP', label: 'Moderately Played' },
-  { value: 'HP', label: 'Heavily Played' },
-  { value: 'DM', label: 'Damaged' },
-  { value: 'SEALED', label: 'Sellado' },
-  { value: 'OPENED', label: 'Abierto' }
-];
 
 function normalizeFilters(sp = {}) {
   return {
@@ -21,6 +12,8 @@ function normalizeFilters(sp = {}) {
     tcgCategoryId: sp.tcgCategoryId || '',
     tcgGroupId: sp.tcgGroupId || '',
     condition: sp.condition || '',
+    language: sp.language || '',
+    rarity: sp.rarity || '',
     minPrice: sp.minPrice || '',
     maxPrice: sp.maxPrice || '',
     sortBy: sp.sortBy || 'newest',
@@ -45,6 +38,15 @@ export default async function CatalogPage({ searchParams }) {
     product_count: c.count
   }));
 
+  // Only what has stock, plus what is already chosen so it can be removed.
+  const inUse = (rows, chosen) => new Set([...rows.map((row) => row.name), ...chosen.split(',')]);
+  const conditionsInUse = inUse(facets.conditions, filters.condition);
+  const languagesInUse = inUse(facets.languages, filters.language);
+  const extraFilters = [
+    { param: 'language', title: 'Idioma', options: LANGUAGES.filter((item) => languagesInUse.has(item.value)) },
+    { param: 'rarity', title: 'Rareza', options: facets.rarities }
+  ].filter((filter) => filter.options.length > 0);
+
   return (
     <>
       <Header />
@@ -52,7 +54,10 @@ export default async function CatalogPage({ searchParams }) {
         categories={categories}
         manufacturerBrands={[]}
         franchiseBrands={[]}
-        conditions={TCG_CONDITIONS}
+        conditions={CONDITIONS
+          .filter((item) => conditionsInUse.has(item.value))
+          .map((item) => ({ value: item.value, label: getConditionLabel(item.value) }))}
+        extraFilters={extraFilters}
         priceRange={{ min: 0, max: 10000 }}
         filters={{ ...filters, mode: 'tcg', search: filters.q, currentPage: initialResult.page }}
         initialResult={initialResult}

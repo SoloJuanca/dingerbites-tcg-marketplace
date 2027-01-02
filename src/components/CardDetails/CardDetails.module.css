@@ -1,0 +1,43 @@
+.details {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+}
+
+.details h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.facts dt {
+  flex-shrink: 0;
+  color: #6b7280;
+}
+
+.facts dd {
+  font-weight: 500;
+  text-align: right;
+}
+
+.text {
+  margin-top: 16px;
+}
+
+.text h3 {
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.text p {
+  white-space: pre-line;
+}

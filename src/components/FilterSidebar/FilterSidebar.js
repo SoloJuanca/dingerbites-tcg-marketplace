@@ -14,6 +14,7 @@ export default function FilterSidebar({
   manufacturerBrands = [],
   franchiseBrands = [],
   conditions = [],
+  extraFilters = [],
   priceRange = { min: 0, max: 1000 },
   currentCategory, 
   currentSubcategory,
@@ -344,6 +345,13 @@ export default function FilterSidebar({
     });
   };
 
+  // Filters that only need their own parameter in the URL: [{ param, title, options }].
+  const getChosen = (param) => (searchParams.get(param) || '').split(',').filter(Boolean);
+  const toggleExtraFilter = (param, value) => {
+    const chosen = getChosen(param);
+    updateFilters({ [param]: chosen.includes(value) ? chosen.filter((item) => item !== value) : [...chosen, value] });
+  };
+
   const handlePriceSubmit = (e) => {
     e.preventDefault();
     updateFilters({
@@ -613,6 +621,37 @@ export default function FilterSidebar({
             </div>
           </div>
         </div>
+
+        {extraFilters.map(({ param, title, options }) => (
+          <div key={param} className={styles.filterSection}>
+            <button
+              className={styles.sectionHeader}
+              onClick={() => toggleSection(param)}
+            >
+              <h4 className={styles.sectionTitle}>{title}</h4>
+              <Icon
+                name="keyboard_arrow_down"
+                size={20}
+                className={`${styles.collapseIcon} ${!collapsedSections[param] ? styles.expanded : ''}`}
+              />
+            </button>
+            <div className={`${styles.sectionContent} ${collapsedSections[param] ? styles.collapsed : ''}`}>
+              <div className={styles.brandList}>
+                {options.map((option) => (
+                  <label key={option.value} className={styles.checkboxItem}>
+                    <input
+                      type="checkbox"
+                      className={styles.checkbox}
+                      checked={getChosen(param).includes(option.value)}
+                      onChange={() => toggleExtraFilter(param, option.value)}
+                    />
+                    <span className={styles.checkboxLabel}>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
 
         {/* Rango de precios */}
         <div className={styles.filterSection}>

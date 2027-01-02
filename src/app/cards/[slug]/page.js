@@ -2,6 +2,7 @@ import Header from '../../../components/Header/Header';
 import Footer from '../../../components/Footer/Footer';
 import CardProductPage from '../../../components/CardProductPage/CardProductPage';
 import { getCardWithOffers } from '../../../lib/db/cards';
+import { getPriceHistory } from '../../../lib/db/priceHistory';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,12 @@ export default async function CardPage({ params }) {
     );
   }
 
+  const priceHistory = await getPriceHistory(card.id);
+
   return (
     <>
       <Header />
-      <CardProductPage card={card} />
+      <CardProductPage card={card} priceHistory={priceHistory} />
       <Footer />
     </>
   );

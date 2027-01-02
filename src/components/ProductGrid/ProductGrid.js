@@ -19,6 +19,8 @@ export default function ProductGrid({
   franchiseBrand,
   brand,
   condition,
+  language,
+  rarity,
   minPrice,
   maxPrice,
   sortBy,
@@ -51,6 +53,8 @@ export default function ProductGrid({
         if (franchiseBrand) params.set('franchiseBrand', franchiseBrand);
         if (brand) params.set('brand', brand);
         if (condition) params.set('condition', condition);
+        if (language) params.set('language', language);
+        if (rarity) params.set('rarity', rarity);
         if (minPrice) params.set('minPrice', minPrice);
         if (maxPrice) params.set('maxPrice', maxPrice);
         if (sortBy) params.set('sortBy', sortBy);
@@ -104,6 +108,8 @@ export default function ProductGrid({
     franchiseBrand,
     brand,
     condition,
+    language,
+    rarity,
     minPrice,
     maxPrice,
     sortBy,

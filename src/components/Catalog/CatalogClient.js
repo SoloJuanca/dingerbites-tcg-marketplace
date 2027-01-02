@@ -13,6 +13,7 @@ export default function CatalogClient({
   manufacturerBrands,
   franchiseBrands,
   conditions,
+  extraFilters,
   priceRange,
   filters,
   initialResult
@@ -32,6 +33,7 @@ export default function CatalogClient({
               manufacturerBrands={manufacturerBrands}
               franchiseBrands={franchiseBrands}
               conditions={conditions}
+              extraFilters={extraFilters}
               priceRange={priceRange}
               currentCategory={filters.category}
               currentSubcategory={filters.subcategory}
@@ -66,6 +68,8 @@ export default function CatalogClient({
               franchiseBrand={filters.franchiseBrand}
               brand={filters.brand}
               condition={filters.condition}
+              language={filters.language}
+              rarity={filters.rarity}
               minPrice={filters.minPrice}
               maxPrice={filters.maxPrice}
               sortBy={filters.sortBy}
@@ -83,6 +87,7 @@ export default function CatalogClient({
         manufacturerBrands={manufacturerBrands}
         franchiseBrands={franchiseBrands}
         conditions={conditions}
+        extraFilters={extraFilters}
         priceRange={priceRange}
         currentCategory={filters.category}
         currentSubcategory={filters.subcategory}

@@ -1,0 +1,186 @@
+.history {
+  min-width: 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+}
+
+.history h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ranges button,
+.controls select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ranges button[aria-pressed='true'] {
+  border-color: var(--brand-primary);
+  background: var(--brand-surface);
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 16px 0;
+}
+
+.summary dt {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.summary dd {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.frame {
+  position: relative;
+  height: 240px;
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.frame:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 4px;
+}
+
+.frame svg {
+  position: absolute;
+  display: block;
+}
+
+.frame text {
+  fill: #6b7280;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  stroke: #e5e7eb;
+}
+
+.line {
+  fill: none;
+  stroke: var(--brand-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.area {
+  fill: var(--brand-primary);
+  opacity: 0.1;
+}
+
+.crosshair {
+  stroke: #9ca3af;
+}
+
+.dot {
+  fill: var(--brand-primary);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.tooltip {
+  position: absolute;
+  top: -8px;
+  display: grid;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.16);
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tooltip strong {
+  font-size: 14px;
+}
+
+.tooltip span,
+.note {
+  color: #6b7280;
+}
+
+.note {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.table {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.table summary {
+  padding: 8px 0;
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+
+.table > div {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 8px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.table th:last-child,
+.table td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .history {
+    padding: 16px;
+  }
+
+  .ranges button {
+    padding: 8px;
+  }
+}
