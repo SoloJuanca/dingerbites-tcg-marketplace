@@ -10,10 +10,6 @@ function formatVendor(row) {
     slug: row.slug,
     status: row.status,
     is_platform: row.is_platform,
-    stripe_account_id: row.stripe_account_id,
-    charges_enabled: row.charges_enabled,
-    payouts_enabled: row.payouts_enabled,
-    details_submitted: row.details_submitted,
     rfc: row.rfc,
     fiscal_name: row.fiscal_name,
     fiscal_address: row.fiscal_address,
@@ -72,8 +68,7 @@ export async function updateVendor(id, updates) {
   const values = [];
   let idx = 1;
   const allowed = [
-    'display_name', 'contact_phone', 'about', 'links', 'stripe_account_id',
-    'charges_enabled', 'payouts_enabled', 'details_submitted',
+    'display_name', 'contact_phone', 'about', 'links',
     'rfc', 'fiscal_name', 'ship_from'
   ];
 
@@ -182,7 +177,7 @@ export async function becomeVendor(user, client) {
 export function canVendorPublish(vendor) {
   if (!vendor) return false;
   if (vendor.is_platform) return true;
-  return Boolean(vendor.status === 'active' && vendor.charges_enabled && vendor.ship_from?.postal_code);
+  return Boolean(vendor.status === 'active' && vendor.ship_from?.postal_code);
 }
 
 export async function listVendors({ status, page: rawPage, limit: rawLimit } = {}) {
@@ -191,6 +186,7 @@ export async function listVendors({ status, page: rawPage, limit: rawLimit } = {
   const [list, counts] = await Promise.all([
     query(
       `SELECT v.*, u.email,
+              EXISTS (SELECT 1 FROM vendor_bank_accounts b WHERE b.vendor_id = v.id) AS has_bank_account,
               (SELECT COUNT(*) FROM offers o
                WHERE o.vendor_id = v.id AND o.is_active AND o.stock_quantity > 0) AS active_offers
        FROM vendors v JOIN users u ON u.id = v.user_id
@@ -204,7 +200,7 @@ export async function listVendors({ status, page: rawPage, limit: rawLimit } = {
   const byStatus = Object.fromEntries(counts.rows.map((row) => [row.status, row.count]));
   const total = status ? byStatus[status] || 0 : counts.rows.reduce((sum, row) => sum + row.count, 0);
   return {
-    vendors: list.rows.map((row) => ({ ...formatVendor(row), email: row.email, active_offers: row.active_offers })),
+    vendors: list.rows.map((row) => ({ ...formatVendor(row), email: row.email, active_offers: row.active_offers, has_bank_account: row.has_bank_account })),
     counts: byStatus,
     pagination: buildPagination(total, page, limit)
   };

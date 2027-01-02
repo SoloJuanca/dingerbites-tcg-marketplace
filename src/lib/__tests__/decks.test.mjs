@@ -59,7 +59,7 @@ before(async () => {
   for (const key of ['a', 'b']) {
     const user = await createUser({ email: `${key}@example.com`, password_hash: 'x', first_name: key, last_name: key, role: 'vendor' });
     const vendor = await createVendor({ userId: user.id, displayName: key, slug: key });
-    await query("UPDATE vendors SET status = 'active', charges_enabled = true WHERE id = $1", [vendor.id]);
+    await query("UPDATE vendors SET status = 'active' WHERE id = $1", [vendor.id]);
     sellers[key] = vendor;
   }
   buyer = await createUser({ email: 'buyer@example.com', password_hash: 'x', first_name: 'B', last_name: 'B' });

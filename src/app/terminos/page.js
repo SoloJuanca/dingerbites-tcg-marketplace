@@ -46,7 +46,7 @@ export default function TerminosPage() {
               <h2 className={styles.sectionTitle}>3. Precios y pagos</h2>
               <ul className={styles.list}>
                 <li>Todos los precios están expresados en pesos mexicanos (MXN).</li>
-                <li>Los pagos se procesan mediante plataformas seguras como Stripe.</li>
+                <li>Los pagos se procesan mediante plataformas seguras como Openpay.</li>
                 <li>Dingerbites no almacena datos bancarios.</li>
               </ul>
             </div>

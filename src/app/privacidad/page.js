@@ -99,7 +99,7 @@ export default function PrivacidadPage() {
               <p className={styles.text}>Dingerbites no vende datos personales.</p>
               <p className={styles.text}>Podrá compartir información únicamente con:</p>
               <ul className={styles.list}>
-                <li>Proveedores de pago (Stripe)</li>
+                <li>Proveedores de pago (Openpay)</li>
                 <li>Servicios de mensajería</li>
                 <li>
                   Plataformas publicitarias (Google y Meta, de forma anonimizada o mediante cookies)

@@ -53,7 +53,7 @@ export default function AdminVendorsPage() {
           <div className={styles.tableWrapper}>
             <table className={styles.table}>
               <thead>
-                <tr><th>Tienda</th><th>Correo</th><th>Enviada</th><th>Stripe</th><th>Ofertas</th></tr>
+                <tr><th>Tienda</th><th>Correo</th><th>Enviada</th><th>CLABE</th><th>Ofertas</th></tr>
               </thead>
               <tbody>
                 {data.vendors.map((vendor) => (
@@ -61,7 +61,7 @@ export default function AdminVendorsPage() {
                     <td><Link href={`/admin/vendors/${vendor.id}`}>{vendor.display_name}</Link></td>
                     <td>{vendor.email}</td>
                     <td>{formatDate(vendor.submitted_at)}</td>
-                    <td>{vendor.charges_enabled ? 'Cobros habilitados' : 'Pendiente'}</td>
+                    <td>{vendor.has_bank_account ? 'Registrada' : 'Falta'}</td>
                     <td>{vendor.active_offers}</td>
                   </tr>
                 ))}

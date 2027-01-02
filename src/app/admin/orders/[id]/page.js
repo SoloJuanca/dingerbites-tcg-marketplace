@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/AuthContext';
 import { getStatusColor, getStatusLabel } from '../../../../lib/orderStatus';
 import AdminLayout from '../../../../components/admin/AdminLayout/AdminLayout';
+import RefundPackage from './RefundPackage';
 import styles from './order-detail.module.css';
 
 function formatCurrency(amount) {
@@ -33,19 +34,19 @@ export default function AdminOrderDetail() {
   const [details, setDetails] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    async function loadOrder() {
-      try {
-        const response = await apiRequest(`/api/orders/${id}`);
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
-        setDetails(data);
-      } catch (loadError) {
-        setError(loadError.message || 'No se pudo cargar el pedido');
-      }
+  async function loadOrder() {
+    try {
+      const response = await apiRequest(`/api/orders/${id}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setDetails(data);
+    } catch (loadError) {
+      setError(loadError.message || 'No se pudo cargar el pedido');
     }
-    loadOrder();
+  }
+
+  useEffect(() => {
+    if (isAuthenticated) loadOrder();
   }, [id, isAuthenticated]);
 
   if (!details) {
@@ -108,6 +109,7 @@ export default function AdminOrderDetail() {
                   </div>
                 ))}
               </div>
+              {pack.can_refund && <RefundPackage pack={pack} onDone={loadOrder} />}
             </div>
           ))}
 

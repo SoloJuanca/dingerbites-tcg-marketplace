@@ -12,7 +12,8 @@ const MENU = [
   { href: '/vendor/ship-from', label: 'Dirección origen' },
   { href: '/vendor/listings/create', label: 'Publicar carta' },
   { href: '/vendor/listings', label: 'Mis ofertas' },
-  { href: '/vendor/orders', label: 'Pedidos' }
+  { href: '/vendor/orders', label: 'Pedidos' },
+  { href: '/vendor/payouts', label: 'Pagos' }
 ];
 
 export default function VendorLayout({ children }) {

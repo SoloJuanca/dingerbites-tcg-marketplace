@@ -21,7 +21,6 @@ ECOMMERCE_SYNC_URL=http://localhost:3000/api/internal/sync/stock
 MARKETPLACE_SYNC_URL=http://localhost:3001/api/internal/sync/stock
 CRON_SECRET=$(New-Secret)
 JWT_SECRET=$(New-Secret)
-PLATFORM_FEE_PERCENT=10
 SEED_ADMIN_EMAIL=admin@dingerbites.com
 SEED_ADMIN_PASSWORD=Admin1234!
 "@

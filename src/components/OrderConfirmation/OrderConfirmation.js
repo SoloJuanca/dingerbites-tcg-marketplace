@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useAuth } from '../../lib/AuthContext';
 import Header from '../Header/Header';
 import Footer from '../Footer/Footer';
 import styles from './OrderConfirmation.module.css';
@@ -10,9 +9,7 @@ function formatPrice(price) {
   return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(price);
 }
 
-export default function OrderConfirmation({ orderNumber, customerName, total }) {
-  const { isAuthenticated } = useAuth();
-
+export default function OrderConfirmation({ orderNumber, customerName, total, method, orderUrl }) {
   return (
     <>
       <Header />
@@ -38,7 +35,7 @@ export default function OrderConfirmation({ orderNumber, customerName, total }) 
             </div>
             <div className={styles.detailRow}>
               <span className={styles.label}>Método de Pago:</span>
-              <span className={styles.value}>Tarjeta (Stripe)</span>
+              <span className={styles.value}>{method === 'spei' ? 'Transferencia SPEI' : 'Tarjeta'}</span>
             </div>
           </div>
 
@@ -46,18 +43,14 @@ export default function OrderConfirmation({ orderNumber, customerName, total }) 
             <h3>¿Qué sigue?</h3>
             <ul>
               <li>Cada vendedor prepara y envía su parte del pedido por separado.</li>
-              <li>Tu tarjeta queda autorizada y se cobra cuando el vendedor envía.</li>
-              {isAuthenticated && <li>Puedes seguir el estado de tu pedido en tu perfil.</li>}
+              <li>Le pagamos al vendedor después de que recibes tus cartas.</li>
+              <li>Guarda el enlace de tu pedido: ahí confirmas la entrega o reportas un problema.</li>
             </ul>
           </div>
 
           <div className={styles.actions}>
-            {isAuthenticated && (
-              <Link href="/profile?tab=orders" className={styles.primaryButton}>
-                Ver Mis Ordenes
-              </Link>
-            )}
-            <Link href="/" className={isAuthenticated ? styles.secondaryButton : styles.primaryButton}>
+            <Link href={orderUrl} className={styles.primaryButton}>Ver mi pedido</Link>
+            <Link href="/" className={styles.secondaryButton}>
               Continuar Comprando
             </Link>
           </div>

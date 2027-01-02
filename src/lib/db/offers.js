@@ -54,13 +54,13 @@ export async function createOffer(data, client = { query }) {
 export async function publishOffer(vendorId, data) {
   return withTransaction(async (client) => {
     const { rows: [vendor] } = await client.query(
-      `SELECT is_platform, status, charges_enabled, max_active_offers, max_offer_price
+      `SELECT is_platform, status, max_active_offers, max_offer_price
        FROM vendors WHERE id = $1 FOR UPDATE`,
       [vendorId]
     );
     if (!vendor) return { error: 'NOT_ALLOWED' };
     if (!vendor.is_platform) {
-      if (vendor.status !== 'active' || !vendor.charges_enabled) return { error: 'NOT_ALLOWED' };
+      if (vendor.status !== 'active') return { error: 'NOT_ALLOWED' };
       if (vendor.max_offer_price !== null && data.price > vendor.max_offer_price) {
         return { error: 'PRICE_LIMIT', limit: vendor.max_offer_price };
       }
@@ -166,20 +166,4 @@ export async function allocateOffersForQuantity(cardId, quantity, platformVendor
   }
 
   return { allocations, remaining };
-}
-
-export async function reserveAllocations(checkoutId, allocations, expiresAt) {
-  return withTransaction(async (client) => {
-    const reserved = [];
-    for (const { offer, quantity } of allocations) {
-      const updated = await reserveOfferStock(client, offer.id, quantity);
-      await client.query(
-        `INSERT INTO stock_reservations (checkout_id, offer_id, quantity, expires_at)
-         VALUES ($1, $2, $3, $4)`,
-        [checkoutId, offer.id, quantity, expiresAt]
-      );
-      reserved.push({ offer: updated, quantity });
-    }
-    return reserved;
-  });
 }

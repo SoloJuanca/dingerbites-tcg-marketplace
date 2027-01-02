@@ -12,6 +12,7 @@ export default function VendorDashboardPage() {
           <a href="/vendor/ship-from" className={styles.card}>Configurar dirección de origen</a>
           <a href="/vendor/listings/create" className={styles.card}>Publicar carta TCG</a>
           <a href="/vendor/orders" className={styles.card}>Ver pedidos</a>
+          <a href="/vendor/payouts" className={styles.card}>Ver mi saldo y pagos</a>
         </div>
       </section>
     </VendorLayout>

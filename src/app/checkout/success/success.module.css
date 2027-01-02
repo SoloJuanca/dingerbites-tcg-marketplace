@@ -24,10 +24,33 @@
 .link {
   display: inline-block;
   margin-top: 8px;
-  color: var(--color-primary, #2563eb);
+  color: var(--brand-primary);
   text-decoration: underline;
 }
 
 .link:hover {
   text-decoration: none;
+}
+
+.spei {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+  padding: 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+  text-align: left;
+}
+
+.spei dt {
+  font-size: 14px;
+  color: #64748b;
+}
+
+.spei dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

@@ -1,32 +1,30 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { authenticateUser } from '../../../lib/auth';
-import { createDispute } from '../../../lib/db/orders';
-import { query } from '../../../lib/db/index';
-import { cancelPaymentIntent } from '../../../lib/stripeConnect';
-import { getVendorById } from '../../../lib/db/vendors';
+import { getOrderById, isOrderBuyer, openDispute } from '../../../lib/db/orders';
+import { notifyDispute } from '../../../lib/orderEmails';
+import { jsonError } from '../../../lib/security';
 
+const REASONS = ['not_shipped', 'damaged', 'not_received', 'other'];
+
+// POST /api/disputes - { order_id, slice_id, reason, description, key }. Only the buyer.
 export async function POST(request) {
-  const user = await authenticateUser(request);
-  if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
+  try {
+    const user = await authenticateUser(request);
+    const body = (await request.json().catch(() => null)) || {};
+    const order = await getOrderById(body.order_id);
+    if (!isOrderBuyer(order, user, body.key)) return jsonError('Pedido no encontrado', 404);
+    const description = String(body.description || '').trim().slice(0, 1000);
+    if (!REASONS.includes(body.reason)) return jsonError('Elige qué pasó', 400);
+    if (!description) return jsonError('Cuéntanos qué pasó', 400);
 
-  const { slice_id, reason, description } = await request.json();
-  const { rows } = await query('SELECT * FROM order_slices WHERE id = $1', [slice_id]);
-  const slice = rows[0];
-  if (!slice) return NextResponse.json({ error: 'Slice no encontrado' }, { status: 404 });
-
-  const dispute = await createDispute({
-    slice_id,
-    order_id: slice.order_id,
-    opened_by: 'buyer',
-    opened_by_user_id: user.id,
-    reason,
-    description
-  });
-
-  if (slice.status === 'authorized' && slice.payment_intent_id) {
-    const vendor = await getVendorById(slice.vendor_id);
-    await cancelPaymentIntent(slice.payment_intent_id, vendor.is_platform ? null : vendor.stripe_account_id);
+    const dispute = await openDispute({
+      sliceId: body.slice_id, orderId: order.id, openedBy: 'buyer', userId: user?.id, reason: body.reason, description
+    });
+    if (!dispute) return jsonError('Este paquete ya no admite reclamos desde aquí. Escríbenos.', 409);
+    after(() => notifyDispute(dispute));
+    return NextResponse.json({ ok: true }, { status: 201 });
+  } catch (error) {
+    console.error('Error opening a dispute:', error);
+    return jsonError('No se pudo enviar tu reclamo', 500);
   }
-
-  return NextResponse.json({ dispute }, { status: 201 });
 }

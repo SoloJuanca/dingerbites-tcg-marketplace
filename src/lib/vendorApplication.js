@@ -87,7 +87,7 @@ export function normalizeApplication(input = {}) {
 }
 
 /** What is asked before an admin looks at the application. */
-export function getRequirements(vendor, user) {
+export function getRequirements(vendor, user, bankAccount) {
   const has = Boolean;
   return [
     { key: 'email', label: 'Confirmar tu correo', done: has(user?.is_verified) },
@@ -103,7 +103,7 @@ export function getRequirements(vendor, user) {
     },
     { key: 'fiscal', label: 'RFC y nombre fiscal', done: has(vendor.rfc && vendor.fiscal_name) },
     { key: 'ship_from', label: 'Dirección de origen de tus envíos', done: has(vendor.ship_from?.postal_code) },
-    { key: 'stripe', label: 'Identidad y cuenta bancaria en Stripe', done: has(vendor.details_submitted) }
+    { key: 'bank', label: 'CLABE donde recibirás tus pagos', done: has(bankAccount) }
   ];
 }
 
