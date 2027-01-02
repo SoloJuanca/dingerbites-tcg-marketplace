@@ -35,8 +35,8 @@ async function main() {
   const adminUserId = userRes.rows[0].id;
 
   const vendorRes = await pool.query(
-    `INSERT INTO vendors (user_id, display_name, slug, status, is_platform, charges_enabled, payouts_enabled, details_submitted)
-     VALUES ($1, 'Dingerbites', 'dingerbites', 'active', true, true, true, true)
+    `INSERT INTO vendors (user_id, display_name, slug, status, is_platform)
+     VALUES ($1, 'Dingerbites', 'dingerbites', 'active', true)
      ON CONFLICT (slug) DO UPDATE SET is_platform = true, status = 'active', updated_at = NOW()
      RETURNING id`,
     [adminUserId]

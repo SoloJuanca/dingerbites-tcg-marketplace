@@ -10,7 +10,7 @@ export const metadata = {
 
 const STEPS = [
   ['Cuéntanos qué vendes', 'Nombre de tu tienda, teléfono, RFC, dirección de origen y un enlace o fotos de tu inventario.'],
-  ['Verifica tu identidad en Stripe', 'Stripe revisa tu identificación y tu cuenta bancaria. Dingerbites no guarda esos documentos.'],
+  ['Agrega tu CLABE', 'Ahí recibes por SPEI el dinero de tus ventas, después de que el comprador recibe sus cartas.'],
   ['Espera nuestra revisión', 'Una persona del equipo revisa tu solicitud. Si falta algo, te decimos qué corregir.'],
   ['Publica tus cartas', 'Al inicio hay un tope de ofertas y de precio, que puede subir con tus ventas.']
 ];

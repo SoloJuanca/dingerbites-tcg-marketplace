@@ -46,7 +46,7 @@ export default function AdminVendorDetailPage() {
     return <AdminLayout title="Vendedor"><div className={styles.page}>{error ? <p role="alert" className={styles.error}>{error}</p> : <p>Cargando...</p>}</div></AdminLayout>;
   }
 
-  const { vendor, user, reviews, requirements } = detail;
+  const { vendor, user, reviews, requirements, bankAccount } = detail;
   const status = VENDOR_STATUSES[vendor.status];
   const address = vendor.ship_from;
   const review = (action) => request({ method: 'PATCH', body: JSON.stringify({ action, ...form }) });
@@ -62,7 +62,8 @@ export default function AdminVendorDetailPage() {
     ['RFC', vendor.rfc],
     ['Nombre fiscal', vendor.fiscal_name],
     ['Origen', address && [`${address.street} ${address.number}`.trim(), address.city, address.state, address.postal_code].join(', ')],
-    ['Stripe', `${vendor.details_submitted ? 'Datos enviados' : 'Sin completar'}, ${vendor.charges_enabled ? 'cobros habilitados' : 'cobros pendientes'}`]
+    ['CLABE', bankAccount?.clabe],
+    ['Titular de la cuenta', bankAccount && `${bankAccount.holder_name}${bankAccount.matches_fiscal_name ? '' : ' (no coincide con el nombre fiscal)'}`]
   ];
 
   return (

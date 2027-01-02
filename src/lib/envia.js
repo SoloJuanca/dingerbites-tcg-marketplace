@@ -1,7 +1,7 @@
 const ENVIA_API_URL = process.env.ENVIA_API_URL || 'https://api.envia.com';
 const ENVIA_API_KEY = process.env.ENVIA_API_KEY || '';
 
-function isConfigured() {
+export function isEnviaConfigured() {
   return Boolean(ENVIA_API_KEY);
 }
 
@@ -22,7 +22,7 @@ function normalizeAddress(addr) {
 }
 
 export async function quoteShipment({ origin, destination, packages }) {
-  if (!isConfigured()) {
+  if (!isEnviaConfigured()) {
     const weight = packages?.[0]?.weight || 0.1;
     const base = weight <= 0.2 ? 89 : 120;
     return {
@@ -60,7 +60,7 @@ export async function quoteShipment({ origin, destination, packages }) {
 }
 
 export async function createShipmentLabel({ origin, destination, packages, carrier, service }) {
-  if (!isConfigured()) {
+  if (!isEnviaConfigured()) {
     return {
       mocked: true,
       shipmentId: `MOCK-${Date.now()}`,
@@ -94,7 +94,7 @@ export async function createShipmentLabel({ origin, destination, packages, carri
 }
 
 export async function getShipmentTracking(trackingNumber) {
-  if (!isConfigured()) {
+  if (!isEnviaConfigured()) {
     return { mocked: true, status: 'in_transit', trackingNumber };
   }
 

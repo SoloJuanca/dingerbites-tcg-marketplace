@@ -25,9 +25,7 @@ function StatusMessage({ vendor }) {
       return (
         <div className={styles.success}>
           Tu tienda está aprobada.{' '}
-          {vendor.charges_enabled
-            ? <Link href="/vendor/listings/create">Publica una carta</Link>
-            : 'Stripe todavía no habilita tus cobros, así que tus ofertas no se muestran.'}
+          <Link href="/vendor/listings/create">Publica una carta</Link>.
           {vendor.max_active_offers !== null && ` Tope actual: ${vendor.max_active_offers} ofertas activas.`}
           {vendor.max_offer_price !== null && ` Precio máximo por carta: $${vendor.max_offer_price} MXN.`}
         </div>
@@ -106,11 +104,6 @@ export default function VendorOnboardingPage() {
     if (data) setNotice({ text: data.message });
   }
 
-  async function handleStripe() {
-    const data = await call('stripe', '/api/vendor/profile', { method: 'POST' });
-    if (data) window.location.href = data.url;
-  }
-
   const setPhotos = (data) => data && load();
 
   async function handlePhoto(event) {
@@ -135,8 +128,7 @@ export default function VendorOnboardingPage() {
 
   const { vendor, requirements, canEdit } = profile;
   const actions = {
-    email: ['Enviar enlace', handleResend],
-    stripe: [vendor.stripe_account_id ? 'Continuar en Stripe' : 'Ir a Stripe', handleStripe]
+    email: ['Enviar enlace', handleResend]
   };
   const field = (key) => ({
     id: key,
@@ -162,6 +154,7 @@ export default function VendorOnboardingPage() {
                   </button>
                 )}
                 {!done && key === 'ship_from' && <Link href="/vendor/ship-from" className={styles.buttonSecondary}>Agregar</Link>}
+                {!done && key === 'bank' && <Link href="/vendor/payouts" className={styles.buttonSecondary}>Agregar</Link>}
               </li>
             ))}
           </ul>

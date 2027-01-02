@@ -2,16 +2,30 @@ import { NextResponse, after } from 'next/server';
 import { authenticateAdmin } from '../../../../../lib/auth';
 import { describeDecision, sendVendorDecisionEmail } from '../../../../../lib/accountEmails';
 import { createNotification } from '../../../../../lib/db/notifications';
+import { getBankAccount } from '../../../../../lib/db/payouts';
 import { getUserById } from '../../../../../lib/db/users';
 import { getVendorById, listVendorReviews, reviewVendor } from '../../../../../lib/db/vendors';
+import { isSameName } from '../../../../../lib/money';
 import { jsonError } from '../../../../../lib/security';
 import { REVIEW_ACTIONS, ValidationError, getRequirements, normalizeLimits } from '../../../../../lib/vendorApplication';
 
 async function getDetail(id) {
   const vendor = await getVendorById(id);
   if (!vendor || vendor.is_platform) return null;
-  const [user, reviews] = await Promise.all([getUserById(vendor.user_id), listVendorReviews(vendor.id)]);
-  return { vendor, user, reviews, requirements: getRequirements(vendor, user) };
+  const [user, reviews, bankAccount] = await Promise.all([
+    getUserById(vendor.user_id), listVendorReviews(vendor.id), getBankAccount(vendor.id)
+  ]);
+  return {
+    vendor,
+    user,
+    reviews,
+    bankAccount: bankAccount && {
+      clabe: bankAccount.clabe,
+      holder_name: bankAccount.holder_name,
+      matches_fiscal_name: isSameName(bankAccount.holder_name, vendor.fiscal_name)
+    },
+    requirements: getRequirements(vendor, user, bankAccount)
+  };
 }
 
 export async function GET(request, { params }) {

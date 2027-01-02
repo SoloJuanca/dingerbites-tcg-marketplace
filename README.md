@@ -8,14 +8,14 @@ Marketplace multivendor TCG-only para Dingerbites. Repo separado del e-commerce 
 - PostgreSQL (fuente de verdad: cartas, ofertas, órdenes, usuarios)
 - Firebase Storage (solo imágenes y archivos; no se usa Firestore)
 - Búsqueda del catálogo en PostgreSQL (texto completo + trigramas; no se usa Typesense)
-- Stripe + Connect Express (direct charges, comisión 10%)
+- Openpay (cobro con tarjeta y SPEI, y pagos a vendedores por SPEI)
 - tcgcsv.com (catálogo TCG, mismo que el e-commerce)
 - envia.com (cotización y guías; mock si no hay API key)
 - Sync HMAC bidireccional con el e-commerce
 
 ## Setup
 
-1. Copia credenciales base a `.env` (Stripe, JWT) o usa las del e-commerce
+1. Copia credenciales base a `.env` (Openpay, JWT) o usa las del e-commerce
 2. Ejecuta `npm run setup:dev` o crea `.env.local` con las variables del template
 3. Postgres local (requiere Docker):
 
@@ -56,17 +56,17 @@ Las pruebas **vacían** la base que indiques, por eso usan `TEST_DATABASE_URL` y
 ## Roles
 
 - **Comprador** (`user`): catálogo, carrito, checkout
-- **Vendedor** (`vendor`): `/vendor` — Stripe Connect, dirección origen, publicar ofertas TCG
-- **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, sync, disputas
+- **Vendedor** (`vendor`): `/vendor` — CLABE, dirección origen, publicar ofertas TCG, pedidos y pagos
+- **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, pagos, sync, reclamos
 
 ## Validación de vendedores
 
-1. La persona empieza en `/vender` y completa su solicitud en `/vendor/onboarding`: correo confirmado, datos de la tienda, evidencia, RFC, dirección de origen y Stripe.
+1. La persona empieza en `/vender` y completa su solicitud en `/vendor/onboarding`: correo confirmado, datos de la tienda, evidencia, RFC, dirección de origen y CLABE.
 2. Al enviarla pasa a `in_review` y los datos quedan bloqueados.
 3. Un admin la aprueba o pide cambios en `/admin/vendors`. Nadie se activa solo.
 4. Un vendedor nuevo empieza con 50 ofertas activas y $5,000 por carta como tope. El admin puede cambiar los topes o dejarlos vacíos (sin tope).
 
-Los compradores solo ven la vista `sellable_offers`: ofertas de Dingerbites o de vendedores aprobados con cobros habilitados. Cualquier consulta pública de ofertas debe leer de ahí. Al suspender a un vendedor se ocultan sus ofertas y se detienen sus depósitos.
+Los compradores solo ven la vista `sellable_offers`: ofertas de Dingerbites o de vendedores aprobados. Cualquier consulta pública de ofertas debe leer de ahí. Al suspender a un vendedor se ocultan sus ofertas y se detienen sus depósitos.
 
 La confirmación del correo solo se exige para vender. Necesita `BREVO_API_KEY`, y `ADMIN_EMAIL` recibe el aviso de cada solicitud.
 
@@ -82,10 +82,18 @@ Las cartas y los precios de mercado vienen de TCGplayer a través de [tcgcsv.com
 
 ## Pagos
 
-- Stock **Dingerbites**: PaymentIntent en cuenta plataforma (sin comisión 10%)
-- Stock **vendedores**: direct charge Connect + `application_fee` 10%
-- Captura manual al marcar enviado (ventana ~7 días)
-- Payout al vendedor 48h después de entrega sin disputa
+Un solo cobro por compra, en la cuenta de Dingerbites. El sistema lleva lo que se le debe a cada vendedor y se lo paga por SPEI. Para activarlo, sigue [docs/openpay.md](docs/openpay.md).
+
+1. El comprador paga con tarjeta (en la página de Openpay) o por SPEI. Sus cartas se apartan 30 minutos o 24 horas.
+2. El vendedor envía. El comprador confirma la entrega; si no dice nada en 15 días desde el envío, se da por entregado. El vendedor no puede confirmarla.
+3. Tres días después, sin reclamos, la venta se suma al saldo del vendedor, ya sin comisión ni retenciones.
+4. Los días 1 y 16, `GET /api/cron/payouts` (diario en Vercel) paga los saldos de $100 o más.
+
+Comisión, días, mínimos y retenciones se cambian en `/admin/payouts`. Cada venta guarda las reglas del día en que se hizo.
+
+- `ledger_entries` es el registro de dinero: solo se agregan filas y el saldo es su suma.
+- El envío se suma al vendedor solo si él lo pagó. Si la guía se generó con la cuenta de envia.com, no.
+- Si no queda claro si un pago o reembolso salió, no se vuelve a enviar solo: se consulta Openpay y, si hace falta, lo decide un admin.
 
 ## Sync e-commerce
 

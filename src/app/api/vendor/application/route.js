@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { authenticateVendor } from '../../../../lib/auth';
 import { sendNewApplicationEmail } from '../../../../lib/accountEmails';
 import { notifyAdmins } from '../../../../lib/db/notifications';
+import { getBankAccount } from '../../../../lib/db/payouts';
 import { getVendorByUserId, submitApplication } from '../../../../lib/db/vendors';
 import { jsonError } from '../../../../lib/security';
 import { getRequirements } from '../../../../lib/vendorApplication';
@@ -14,7 +15,7 @@ export async function POST(request) {
     const vendor = await getVendorByUserId(user.id);
     if (!vendor || vendor.is_platform) return jsonError('Vendedor no encontrado', 404);
 
-    const missing = getRequirements(vendor, user).filter((item) => !item.done);
+    const missing = getRequirements(vendor, user, await getBankAccount(vendor.id)).filter((item) => !item.done);
     if (missing.length > 0) {
       return jsonError(`Te falta: ${missing.map((item) => item.label).join('; ')}`, 400, 'INCOMPLETE');
     }

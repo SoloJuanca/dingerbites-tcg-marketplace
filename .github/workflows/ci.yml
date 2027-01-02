@@ -41,5 +41,5 @@ jobs:
       - run: npm test
         env:
           TEST_DATABASE_URL: postgres://dingerbites:dingerbites@localhost:5432/dingerbites_test
-      # Without credentials: the build must not need the database, Firebase or Stripe.
+      # Without credentials: the build must not need the database, Firebase or Openpay.
       - run: npm run build

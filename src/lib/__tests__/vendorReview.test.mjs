@@ -5,7 +5,8 @@ import { query, withTransaction, getPool } from '../db/index.js';
 import * as users from '../db/users.js';
 import * as vendors from '../db/vendors.js';
 import * as cart from '../db/cart.js';
-import { createOffer, publishOffer, reserveAllocations } from '../db/offers.js';
+import { saveBankAccount } from '../db/payouts.js';
+import { createOffer, publishOffer, reserveOfferStock } from '../db/offers.js';
 import { getCardWithOffers, upsertCard } from '../db/cards.js';
 import { getAvailableStock } from '../db/savedCards.js';
 import { searchCards } from '../search/catalogSearch.js';
@@ -79,8 +80,9 @@ test('application fields are validated', () => {
 test('the application needs every requirement', async () => {
   vendor = await vendors.updateApplication(vendor.id, normalizeApplication(COMPLETE));
   vendor = await vendors.updateVendor(vendor.id, { ship_from: normalizeShipFrom(SHIP_FROM) });
-  const missing = (user) => getRequirements(vendor, user).filter((item) => !item.done).map((item) => item.key);
-  assert.deepEqual(missing(seller), ['email', 'stripe']);
+  let account;
+  const missing = (user) => getRequirements(vendor, user, account).filter((item) => !item.done).map((item) => item.key);
+  assert.deepEqual(missing(seller), ['email', 'bank']);
 
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
   await users.setEmailVerificationToken(seller.id, { tokenHash: 'old', expiresAt });
@@ -89,7 +91,7 @@ test('the application needs every requirement', async () => {
   assert.equal((await users.verifyEmailByTokenHash('new')).id, seller.id);
   seller = await users.getUserById(seller.id);
 
-  vendor = await vendors.updateVendor(vendor.id, { details_submitted: true, charges_enabled: true });
+  account = await saveBankAccount(vendor.id, { clabe: '032180000118359719', holder_name: 'Ana Ruiz' });
   assert.deepEqual(missing(seller), []);
 });
 
@@ -148,14 +150,12 @@ test('suspending a seller takes their offers off sale everywhere', async () => {
   assert.deepEqual(await visible(), { page: 0, catalog: 0, stock: 0, cart: 0 });
   assert.equal(await cart.addCartItem(buyer.id, offer.id, 1), null);
   await assert.rejects(
-    reserveAllocations('00000000-0000-0000-0000-000000000001', [{ offer, quantity: 1 }], new Date(Date.now() + 1000)),
+    withTransaction((client) => reserveOfferStock(client, offer.id, 1)),
     { code: 'INSUFFICIENT_STOCK' }
   );
 
   await review('reinstate');
   assert.deepEqual(await visible(), { page: 1, catalog: 2, stock: 2, cart: 2 });
-  await vendors.updateVendor(vendor.id, { charges_enabled: false });
-  assert.equal((await visible()).page, 0);
 
   const history = (await vendors.listVendorReviews(vendor.id)).map((item) => item.action);
   assert.deepEqual(history, ['reinstate', 'suspend', 'limits', 'approve', 'submit', 'reject', 'submit']);
@@ -165,7 +165,7 @@ test('the store itself sells without review and cannot be suspended', async () =
   const store = await vendors.createVendor({ userId: buyer.id, displayName: 'Dingerbites', slug: 'dingerbites' });
   await query('UPDATE vendors SET is_platform = true WHERE id = $1', [store.id]);
   await createOffer({ ...offerOf(card.id), vendor_id: store.id });
-  assert.equal((await getCardWithOffers(card.id)).offers.length, 1);
+  assert.equal((await getCardWithOffers(card.id)).offers.length, 2);
   assert.equal(await vendors.reviewVendor(store.id, { action: 'suspend', note: 'x', adminUserId: admin.id }), null);
   assert.equal((await vendors.listVendors()).vendors.some((item) => item.id === store.id), false);
   assert.equal((await vendors.listVendors({ status: 'active' })).pagination.total, 1);
