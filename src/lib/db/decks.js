@@ -216,7 +216,7 @@ const AUTHOR = 'p.slug AS partner_slug, p.display_name AS partner_name';
 
 export async function listPublishedDecks(game = null, partnerId = null) {
   const { rows } = await query(
-    `SELECT d.slug, d.game, d.name, d.description, d.list, d.format, d.player_name, d.event_name, d.event_place,
+    `SELECT d.slug, d.game, d.name, d.description, d.source_url, d.list, d.format, d.player_name, d.event_name, d.event_place,
             d.event_on::text AS event_on, d.event_players, d.event_placing, ${AUTHOR}
      ${PUBLIC_DECKS} AND ($1::text IS NULL OR d.game = $1) AND ($2::uuid IS NULL OR d.partner_id = $2)
      ORDER BY COALESCE(d.event_on, d.created_at::date) DESC, d.created_at DESC LIMIT 200`,
@@ -242,14 +242,38 @@ export async function listAllDecks(partnerId = null) {
   return rows;
 }
 
+const slugBase = ({ name, game }) =>
+  name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || game;
+
 export async function createDeck(data, userId, partnerId = null) {
-  const base = data.name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
   const { rows } = await query(
     `INSERT INTO decks (slug, created_by, partner_id, ${FIELDS.join(', ')})
      VALUES ($1 || '-' || substr(gen_random_uuid()::text, 1, 6), $2, $3, ${FIELDS.map((_field, i) => `$${i + 4}`).join(', ')}) RETURNING ${COLUMNS}`,
-    [base || data.game, userId, partnerId, ...FIELDS.map((field) => data[field])]
+    [slugBase(data), userId, partnerId, ...FIELDS.map((field) => data[field])]
   );
   return rows[0];
+}
+
+/**
+ * Saves decks of tournaments. The address ends with the key of the deck, so bringing it again
+ * neither repeats it nor undoes what an admin changed. Returns how many are new.
+ */
+export async function importDecks(decks, userId) {
+  const { rows: known } = await query(
+    'SELECT right(slug, 12) AS key FROM decks WHERE right(slug, 12) = ANY($1)',
+    [decks.map((deck) => deck.key)]
+  );
+  const knownKeys = new Set(known.map((row) => row.key));
+  let added = 0;
+  for (const deck of decks.filter(({ key }) => !knownKeys.has(key))) {
+    const { rowCount } = await query(
+      `INSERT INTO decks (slug, created_by, ${FIELDS.join(', ')})
+       VALUES ($1, $2, ${FIELDS.map((_field, i) => `$${i + 3}`).join(', ')}) ON CONFLICT (slug) DO NOTHING`,
+      [`${slugBase(deck)}-${deck.key}`, userId, ...FIELDS.map((field) => deck[field])]
+    );
+    added += rowCount;
+  }
+  return added;
 }
 
 /** Only changes a deck of that owner. The address (slug) never changes, so shared links keep working. */

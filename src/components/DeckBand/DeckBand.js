@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CardIcon } from '../CardScene/CardScene';
 import Icon from '../Icon/Icon';
+import TopDeckCredit from '../TopDeckCredit/TopDeckCredit';
 import styles from './DeckBand.module.css';
 
 const CARDS = [
@@ -61,6 +62,7 @@ export default function DeckBand({ game = null, decks = [] }) {
             ))}
           </ul>
         )}
+        <TopDeckCredit decks={decks} />
       </div>
     </section>
   );
