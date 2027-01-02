@@ -1,0 +1,14 @@
+/* Fuera de la pantalla en vez de display:none, que los bots detectan */
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.widget {
+  display: flex;
+  justify-content: center;
+  min-height: 65px;
+}

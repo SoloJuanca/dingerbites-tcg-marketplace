@@ -60,6 +60,8 @@ export default function Header() {
           </Link>
         </div>
 
+        <Link href="/decks" className={styles.decksLink}>Decks</Link>
+
         <Suspense fallback={<div className={styles.searchBarFallback} aria-hidden="true" />}>
           <HeaderSearchBar />
         </Suspense>
@@ -178,6 +180,9 @@ export default function Header() {
             {game.name}
           </Link>
         ))}
+        <Link href="/decks" className={styles.mobileNavLink} onClick={closeMenu}>
+          Decks
+        </Link>
         {isClient ? (
           <>
             {isAuthenticated ? (

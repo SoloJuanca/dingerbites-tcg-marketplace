@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { uploadImage, validateImageFile } from '../../../../lib/blobStorage';
+import { HOUR_MS, consumeRateLimits } from '../../../../lib/persistentRateLimit';
+import { getClientIp } from '../../../../lib/security';
 
 // POST /api/upload/review - Public upload for review images (no auth)
 export async function POST(request) {
@@ -22,7 +24,14 @@ export async function POST(request) {
       );
     }
 
-    const result = await uploadImage(file, 'reviews');
+    const budget = await consumeRateLimits([
+      { key: `review-upload:ip:${getClientIp(request)}`, limit: 20, windowMs: HOUR_MS }
+    ]);
+    if (!budget.allowed) {
+      return NextResponse.json({ error: 'Demasiadas imágenes. Intenta más tarde.' }, { status: 429 });
+    }
+
+    const result = await uploadImage(file, 'reviews', { requireImage: true });
 
     if (!result.success) {
       return NextResponse.json(

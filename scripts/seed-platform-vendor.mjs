@@ -17,7 +17,12 @@ async function main() {
   });
 
   const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@dingerbites.com';
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin1234!';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  // This password was published in the repository: only acceptable on a local database.
+  const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL || '');
+  if (!adminPassword || (adminPassword === 'Admin1234!' && !isLocal)) {
+    throw new Error('Set SEED_ADMIN_PASSWORD to a password of your own before seeding');
+  }
   const hash = await bcrypt.hash(adminPassword, 12);
 
   const userRes = await pool.query(
@@ -46,7 +51,7 @@ async function main() {
   );
 
   console.log('Platform vendor seeded:', platformVendorId);
-  console.log('Admin:', adminEmail, '/', adminPassword);
+  console.log('Admin:', adminEmail);
   await pool.end();
 }
 

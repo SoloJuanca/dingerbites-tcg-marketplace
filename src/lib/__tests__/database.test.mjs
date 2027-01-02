@@ -32,6 +32,7 @@ before(async () => {
   other = await newUser('other@example.com');
   seller = await newUser('seller@example.com', 'vendor');
   vendor = await createVendor({ userId: seller.id, displayName: 'Cartas MX', slug: 'cartas-mx' });
+  await query(`UPDATE vendors SET status = 'active', charges_enabled = true WHERE id = $1`, [vendor.id]);
   card = await upsertCard({
     tcg_product_id: 501, tcg_category_id: 3, tcg_group_id: 10, tcg_category_name: 'Pokemon',
     tcg_group_name: 'Base Set', name: 'Charizard'

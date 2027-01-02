@@ -21,7 +21,7 @@ export default function Footer() {
             <div className={styles.rightSection}>
                 <Link href="/catalog" className={styles.catalogButton}>
                 <div className={styles.promoText}>
-                  <span className={styles.highlight}>Explora el catalogo de juegos de mesa</span>
+                  <span className={styles.highlight}>Explora el catálogo de cartas</span>
                 </div>
                 </Link>
             </div>

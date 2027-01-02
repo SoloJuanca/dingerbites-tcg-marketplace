@@ -4,7 +4,16 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../../lib/AuthContext';
+import BotProtection from '../../../components/BotProtection/BotProtection';
+import { BOT_CHECK_PENDING_MESSAGE, useBotProtection } from '../../../components/BotProtection/useBotProtection';
 import styles from './login.module.css';
+
+/** Only pages of this site: a link must not be able to send people elsewhere after signing in. */
+function getRedirect() {
+  const target = new URLSearchParams(window.location.search).get('redirect') || '/';
+  const url = new URL(target, window.location.origin);
+  return url.origin === window.location.origin ? `${url.pathname}${url.search}` : '/';
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,11 +24,14 @@ export default function LoginPage() {
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // The server asks for it only after several failed attempts.
+  const [needsBotCheck, setNeedsBotCheck] = useState(false);
+  const botProtection = useBotProtection();
 
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      router.push('/');
+      router.push(getRedirect());
     }
   }, [isAuthenticated, isLoading, router]);
 
@@ -62,14 +74,21 @@ export default function LoginPage() {
       return;
     }
 
+    if (needsBotCheck && !botProtection.isReady) {
+      setErrors({ submit: BOT_CHECK_PENDING_MESSAGE });
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
-      const result = await login(formData.email, formData.password);
+      const result = await login(formData.email, formData.password, botProtection.payload.turnstileToken || undefined);
       
       if (result.success) {
-        router.push('/');
+        router.push(getRedirect());
       } else {
+        if (['BOT_CHECK_REQUIRED', 'BOT_CHECK_FAILED'].includes(result.code)) setNeedsBotCheck(true);
+        botProtection.reset();
         setErrors({ submit: result.error });
       }
     } catch (error) {
@@ -143,6 +162,10 @@ export default function LoginPage() {
             <div className={styles.submitError}>
               {errors.submit}
             </div>
+          )}
+
+          {needsBotCheck && (
+            <BotProtection action="login" key={botProtection.widgetKey} {...botProtection.widgetProps} />
           )}
 
           <button

@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { query } from '../../../../lib/db/index';
+import { isCronRequest } from '../../../../lib/cronAuth';
 import { callEcommerceSync } from '../../../../lib/sync/syncClient';
 
 /** Compare platform offer stock vs e-commerce and log drift */
 export async function GET(request) {
-  const auth = request.headers.get('authorization');
-  if (auth !== `Bearer ${process.env.CRON_SECRET || 'cron-dev'}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -34,8 +34,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const auth = request.headers.get('authorization');
-  if (auth !== `Bearer ${process.env.CRON_SECRET || 'cron-dev'}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

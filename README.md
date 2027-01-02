@@ -32,6 +32,10 @@ Alternativa: usa Neon/Supabase y pon la URL en `DATABASE_URL`.
 
 4. En el **e-commerce**, agrega a `.env.local` la misma `INTERNAL_SYNC_SECRET` y `MARKETPLACE_SYNC_URL=http://localhost:3001/api/internal/sync/stock`
 
+## Claves obligatorias
+
+`JWT_SECRET`, `CRON_SECRET` e `INTERNAL_SYNC_SECRET` no tienen valor de respaldo: si faltan, o si tienen un valor de ejemplo, lo que dependa de ellas responde con error 500. Genera cada una con `openssl rand -hex 32`. `npm run db:seed` exige `SEED_ADMIN_PASSWORD`.
+
 ## Base de datos
 
 - El esquema está en `migrations/`, en orden. `npm run db:migrate` aplica lo que falte; cada archivo entra completo o no entra.
@@ -58,6 +62,35 @@ Cada juego tiene su página en `/juegos/<slug>`. Para agregar otro, añade una e
 - **Comprador** (`user`): catálogo, carrito, checkout
 - **Vendedor** (`vendor`): `/vendor` — Stripe Connect, dirección origen, publicar ofertas TCG
 - **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, sync, disputas
+
+## Validación de vendedores
+
+1. La persona empieza en `/vender` y completa su solicitud en `/vendor/onboarding`: correo confirmado, datos de la tienda, evidencia, RFC, dirección de origen y Stripe.
+2. Al enviarla pasa a `in_review` y los datos quedan bloqueados.
+3. Un admin la aprueba o pide cambios en `/admin/vendors`. Nadie se activa solo.
+4. Un vendedor nuevo empieza con 50 ofertas activas y $5,000 por carta como tope. El admin puede cambiar los topes o dejarlos vacíos (sin tope).
+
+Los compradores solo ven la vista `sellable_offers`: ofertas de Dingerbites o de vendedores aprobados con cobros habilitados. Cualquier consulta pública de ofertas debe leer de ahí. Al suspender a un vendedor se ocultan sus ofertas y se detienen sus depósitos.
+
+La confirmación del correo solo se exige para vender. Necesita `BREVO_API_KEY`, y `ADMIN_EMAIL` recibe el aviso de cada solicitud.
+
+## Catálogo y precios
+
+Las cartas y los precios de mercado vienen de TCGplayer a través de [tcgcsv.com](https://tcgcsv.com/docs), que publica una versión nueva al día. Los vendedores eligen cartas de ese catálogo; no las crean.
+
+- `GET /api/cron/sync-catalog` corre cada día en Vercel (`vercel.json`) con `CRON_SECRET`. Importa un set a la vez y, si se acaba el tiempo, sigue donde se quedó en la siguiente corrida.
+- En `/admin/catalog` se eligen los juegos y se puede actualizar en el momento. La primera importación conviene hacerla ahí.
+- Empiezan activos Magic, Pokémon, One Piece y Riftbound.
+- `card_prices` guarda el precio actual de cada versión (`printing`) en dólares. `card_price_history` guarda los cambios de las cartas que alguien ha publicado.
+- El tipo de cambio sale de [Frankfurter](https://www.frankfurter.dev/docs/) cada día. Si falla, sigue el último guardado. Los pesos se calculan al leer.
+
+## Decks
+
+En `/decks` el comprador pega o sube su lista (Riftbound, Pokémon, One Piece o Magic), ve quién vende cada carta y llena su carrito. Los decks que ofrece el sitio se administran en `/admin/decks`.
+
+- **Lectura:** `src/lib/decks/parseDeck.js` entiende el texto que exportan los constructores de decks.
+- **Qué cuenta como la misma carta:** en Magic y Riftbound, cualquier impresión con ese nombre. En One Piece, cualquier arte con ese número. En Pokémon, nombre y número; en entrenadores y energías basta el nombre.
+- **Qué oferta se elige:** la combinación con menor total. Por omisión suma un envío estimado de $89 por vendedor (`ESTIMATED_SHIPPING_MXN`), así que puede preferir menos vendedores. Nunca omite una carta para ahorrar.
 
 ## Pagos
 

@@ -1,4 +1,5 @@
 import { query, toPage, toLimit } from '../db/index';
+import { getUsdToMxn, toMxn } from '../exchangeRate';
 
 function toNumber(value, fallback = 0) {
   const n = Number(value);
@@ -47,8 +48,8 @@ function buildWhereClause(filters) {
   const offerConditions = toList(filters.condition);
   if (offerConditions.length > 0) {
     conditions.push(`EXISTS (
-      SELECT 1 FROM offers o2
-      WHERE o2.card_id = c.id AND o2.is_active = true
+      SELECT 1 FROM sellable_offers o2
+      WHERE o2.card_id = c.id
         AND o2.condition = ANY($${idx}::text[])
         AND (o2.stock_quantity - o2.reserved_quantity) > 0
     )`);
@@ -69,7 +70,8 @@ function buildWhereClause(filters) {
   }
 
   if (String(filters.inStockOnly) !== 'false') {
-    conditions.push('agg.total_available > 0');
+    // The list of ids keeps this fast: almost every card of the catalog has no offers.
+    conditions.push('c.id IN (SELECT card_id FROM sellable_offers)', 'agg.total_available > 0');
   }
 
   if (filters.hasPlatformStock) {
@@ -118,12 +120,12 @@ export async function searchCards(filters = {}, options = {}) {
     FROM cards c
     JOIN LATERAL (
       SELECT
-        MIN(o.price) FILTER (WHERE o.is_active AND (o.stock_quantity - o.reserved_quantity) > 0) AS min_price,
-        SUM(GREATEST(0, o.stock_quantity - o.reserved_quantity)) FILTER (WHERE o.is_active) AS total_available,
+        MIN(o.price) FILTER (WHERE (o.stock_quantity - o.reserved_quantity) > 0) AS min_price,
+        SUM(GREATEST(0, o.stock_quantity - o.reserved_quantity)) AS total_available,
         SUM(GREATEST(0, o.stock_quantity - o.reserved_quantity)) FILTER (
-          WHERE o.is_active AND v.is_platform
+          WHERE v.is_platform
         ) AS platform_available
-      FROM offers o
+      FROM sellable_offers o
       JOIN vendors v ON v.id = o.vendor_id
       WHERE o.card_id = c.id
     ) agg ON true
@@ -147,9 +149,10 @@ export async function searchCards(filters = {}, options = {}) {
   const countParams = [...params];
   const dataParams = [...params, limit, offset];
 
-  const [countRes, dataRes] = await Promise.all([
+  const [countRes, dataRes, { rate }] = await Promise.all([
     query(countSql, countParams),
-    query(dataSql, dataParams)
+    query(dataSql, dataParams),
+    getUsdToMxn()
   ]);
 
   const total = countRes.rows[0]?.total || 0;
@@ -158,7 +161,7 @@ export async function searchCards(filters = {}, options = {}) {
     slug: row.slug,
     name: row.name,
     image: row.image_url,
-    price: row.min_price || row.market_price_mxn || 0,
+    price: row.min_price || toMxn(row.market_price_usd, rate) || 0,
     stock_quantity: row.total_available || 0,
     platform_stock: row.platform_available || 0,
     tcg_product_id: row.tcg_product_id,
@@ -205,17 +208,19 @@ export async function getSearchSuggestions(q, { limit = 8 } = {}) {
   }));
 }
 
+const HAS_STOCK = 'id IN (SELECT card_id FROM sellable_offers WHERE stock_quantity > reserved_quantity)';
+
 export async function getCategoryFacetCounts() {
   const { rows: categoryRows } = await query(
     `SELECT tcg_category_id AS id, tcg_category_name AS name, COUNT(*)::int AS count
-     FROM cards WHERE is_active = true AND tcg_category_id IS NOT NULL
+     FROM cards WHERE is_active = true AND tcg_category_id IS NOT NULL AND ${HAS_STOCK}
      GROUP BY tcg_category_id, tcg_category_name
      ORDER BY count DESC`
   );
 
   const { rows: groupRows } = await query(
     `SELECT tcg_group_id AS id, tcg_group_name AS name, tcg_category_id, COUNT(*)::int AS count
-     FROM cards WHERE is_active = true AND tcg_group_id IS NOT NULL
+     FROM cards WHERE is_active = true AND tcg_group_id IS NOT NULL AND ${HAS_STOCK}
      GROUP BY tcg_group_id, tcg_group_name, tcg_category_id
      ORDER BY count DESC
      LIMIT 200`
@@ -223,8 +228,8 @@ export async function getCategoryFacetCounts() {
 
   const { rows: conditionRows } = await query(
     `SELECT o.condition AS name, COUNT(DISTINCT o.card_id)::int AS count
-     FROM offers o
-     WHERE o.is_active = true AND (o.stock_quantity - o.reserved_quantity) > 0
+     FROM sellable_offers o
+     WHERE (o.stock_quantity - o.reserved_quantity) > 0
      GROUP BY o.condition
      ORDER BY count DESC`
   );

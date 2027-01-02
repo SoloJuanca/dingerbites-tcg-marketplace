@@ -13,6 +13,33 @@ function formatPrice(value) {
   return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(value || 0));
 }
 
+const formatDate = (value, options) => new Date(value).toLocaleString('es-MX', { dateStyle: 'medium', ...options });
+
+function MarketPrices({ card }) {
+  const prices = card.printings.filter((item) => item.market_usd !== null);
+  if (prices.length === 0) return null;
+  const updatedAt = formatDate(prices[0].source_updated_at, { timeStyle: 'short', timeZone: 'America/Mexico_City' });
+  return (
+    <section className={styles.market} aria-label="Precio de mercado">
+      <h2>Precio de mercado</h2>
+      <dl>
+        {prices.map((item) => (
+          <div key={item.printing}>
+            <dt>{item.printing}</dt>
+            <dd>{item.market_mxn === null ? `US$${item.market_usd.toFixed(2)}` : formatPrice(item.market_mxn)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={styles.note}>
+        Fuente: <a href={`https://www.tcgplayer.com/product/${card.tcg_product_id}`} target="_blank" rel="noopener noreferrer">TCGplayer</a>,
+        actualizado el {updatedAt} (hora del centro de México).
+        {card.exchange_rate && ` Convertido a $${card.exchange_rate.toFixed(2)} MXN por dólar.`} Es una referencia;
+        cada vendedor fija su precio.
+      </p>
+    </section>
+  );
+}
+
 export default function CardProductPage({ card }) {
   const { addToCartWithSync } = useCart();
   const { user, apiRequest } = useAuth();
@@ -34,7 +61,7 @@ export default function CardProductPage({ card }) {
       price: offer.price,
       vendor_name: offer.vendor_name,
       condition: offer.condition,
-      finish: offer.finish,
+      printing: offer.printing,
       stock_quantity: offer.stock_quantity - offer.reserved_quantity
     };
     try {
@@ -64,7 +91,7 @@ export default function CardProductPage({ card }) {
       <article key={offer.id} className={highlight ? styles.offerPrimary : styles.offer}>
         <div>
           <strong>{offer.vendor_name}</strong>
-          <p>{offer.condition} · {offer.finish} · {offer.language}</p>
+          <p>{offer.condition} · {offer.printing} · {offer.language}</p>
           <p>Disponible: {available}</p>
         </div>
         <div className={styles.offerActions}>
@@ -99,7 +126,10 @@ export default function CardProductPage({ card }) {
         <div>
           <p className={styles.set}>{card.tcg_group_name}</p>
           <h1>{card.name}</h1>
-          <p className={styles.meta}>{card.tcg_category_name}</p>
+          <p className={styles.meta}>
+            {[card.tcg_category_name, card.collector_number, card.rarity].filter(Boolean).join(' · ')}
+          </p>
+          <MarketPrices card={card} />
           <Link href="/catalog" className={styles.back}>← Volver al catálogo</Link>
         </div>
       </div>
