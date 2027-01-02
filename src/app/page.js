@@ -1,5 +1,6 @@
 import Header from '../components/Header/Header';
 import Footer from '../components/Footer/Footer';
+import GameCards from '../components/GameCards/GameCards';
 import HomeProductSection from '../components/HomeProductSection/HomeProductSection';
 import HomeBannerCarousel from '../components/HomeBannerCarousel/HomeBannerCarousel';
 import { listBanners } from '../lib/db/banners';
@@ -31,6 +32,7 @@ export default async function Home() {
           </div>
         </section>
         {banners.length > 0 && <HomeBannerCarousel banners={banners} />}
+        <GameCards title="Elige tu juego" />
         <HomeProductSection title="Novedades TCG" products={newest.products} viewAllHref="/catalog?sortBy=newest" />
         <HomeProductSection title="Mejores precios" products={popular.products} viewAllHref="/catalog?sortBy=price_asc" />
       </main>

@@ -7,6 +7,7 @@ import Icon from '../Icon/Icon';
 import HeaderSearchBar from '../HeaderSearchBar/HeaderSearchBar';
 import { useCart } from '../../lib/CartContext';
 import { useAuth } from '../../lib/AuthContext';
+import { GAMES, getGameHref } from '../../lib/games';
 import styles from './Header.module.css';
 
 export default function Header() {
@@ -177,6 +178,11 @@ export default function Header() {
         <Link href="/decks" className={styles.mobileNavLink} onClick={closeMenu}>
           Decks
         </Link>
+        {GAMES.map((game) => (
+          <Link key={game.slug} href={getGameHref(game)} className={styles.mobileNavLink} onClick={closeMenu}>
+            {game.name}
+          </Link>
+        ))}
         {isClient ? (
           <>
             {isAuthenticated ? (
