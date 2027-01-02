@@ -4,7 +4,7 @@ export const MAX_DECK_LINES = 300;
 // Section titles of the usual deck builders, in English and Spanish.
 const SECTIONS = {
   main: [
-    'deck', 'main', 'maindeck', 'mainboard', 'mazo', 'commander', 'comandante', 'companion', 'legend', 'leyenda',
+    'deck', 'main', 'maindeck', 'mainboard', 'mazo', 'commander', 'commanders', 'comandante', 'companion', 'legend', 'leyenda',
     'champion', 'chosenchampion', 'campeon', 'battlefield', 'battlefields', 'rune', 'runes', 'runas', 'units',
     'unit', 'spells', 'spell', 'gear', 'leader', 'lider', 'character', 'characters', 'event', 'events', 'stage',
     'stages', 'creatures', 'lands', 'instants', 'sorceries', 'artifacts', 'enchantments', 'planeswalkers'
@@ -27,7 +27,7 @@ const ZONE_BY_TITLE = new Map(Object.entries({
   battlefield: ['battlefield', 'battlefields'],
   rune: ['rune', 'runes', 'runas'],
   leader: ['leader', 'lider'],
-  commander: ['commander', 'comandante']
+  commander: ['commander', 'commanders', 'comandante']
 }).flatMap(([zone, titles]) => titles.map((title) => [title, zone])));
 
 const ENERGY_SYMBOLS = {

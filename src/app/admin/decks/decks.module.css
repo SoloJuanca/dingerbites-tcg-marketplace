@@ -23,6 +23,7 @@
   gap: 16px;
 }
 
+.actions select,
 .actions button {
   padding: 8px 16px;
   border: 1px solid #cbd5e1;
@@ -42,7 +43,7 @@
   border-top: 1px solid #e2e8f0;
 }
 
-.row a {
+.card a {
   color: var(--brand-primary);
 }
 

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
+import TopDeckCredit from '../../components/TopDeckCredit/TopDeckCredit';
 import { listPublishedDecks } from '../../lib/db/decks';
 import { DECK_GAMES, getDeckGame } from '../../lib/decks/games';
 import DeckLink from './DeckLink';
@@ -51,6 +52,7 @@ export default async function DecksPage({ searchParams }) {
                 </li>
               ))}
             </ul>
+            <TopDeckCredit decks={decks} />
           </section>
         )}
       </main>
