@@ -15,6 +15,7 @@ function hasUserChanges(currentUser, nextUser) {
     'phone',
     'role',
     'is_admin',
+    'is_partner',
     'is_active',
     'is_verified',
     'updated_at'

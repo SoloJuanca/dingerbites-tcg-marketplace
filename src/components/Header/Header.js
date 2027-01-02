@@ -62,6 +62,7 @@ export default function Header() {
 
         <Link href="/juegos" className={styles.decksLink}>Juegos</Link>
         <Link href="/decks" className={styles.decksLink}>Decks</Link>
+        <Link href="/partners" className={styles.decksLink}>Comunidad</Link>
 
         <Suspense fallback={<div className={styles.searchBarFallback} aria-hidden="true" />}>
           <HeaderSearchBar />
@@ -109,6 +110,12 @@ export default function Header() {
                           <Icon name="notifications" size={18} />
                           Recordatorios
                         </Link>
+                        {user?.is_partner && (
+                          <Link href="/partner" className={styles.userDropdownItem} onClick={() => setIsUserMenuOpen(false)}>
+                            <Icon name="campaign" size={18} />
+                            Panel de partner
+                          </Link>
+                        )}
                         {isVendorUser && (
                           <Link href="/vendor" className={styles.userDropdownItem} onClick={() => setIsUserMenuOpen(false)}>
                             <Icon name="storefront" size={18} />
@@ -184,6 +191,9 @@ export default function Header() {
         <Link href="/decks" className={styles.mobileNavLink} onClick={closeMenu}>
           Decks
         </Link>
+        <Link href="/partners" className={styles.mobileNavLink} onClick={closeMenu}>
+          Comunidad
+        </Link>
         {isClient ? (
           <>
             {isAuthenticated ? (
@@ -197,6 +207,11 @@ export default function Header() {
                 <Link href="/profile?tab=stock-alerts" className={styles.mobileNavLink} onClick={closeMenu}>
                   Recordatorios
                 </Link>
+                {user?.is_partner && (
+                  <Link href="/partner" className={styles.mobileNavLink} onClick={closeMenu}>
+                    Panel de partner
+                  </Link>
+                )}
                 {isVendorUser && (
                   <Link href="/vendor" className={styles.mobileNavLink} onClick={closeMenu}>
                     Panel vendedor

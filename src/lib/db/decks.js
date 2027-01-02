@@ -177,48 +177,58 @@ function toPick(offer, quantity, card) {
 
 const FIELDS = ['game', 'name', 'description', 'source_url', 'list', 'is_published'];
 
-export async function listPublishedDecks(game = null) {
+/** Decks of the site and of active partners. An admin may have hidden a partner's deck. */
+const PUBLIC_DECKS = `FROM decks d LEFT JOIN partners p ON p.id = d.partner_id
+  WHERE d.is_published AND d.hidden_at IS NULL AND (d.partner_id IS NULL OR p.is_active)`;
+const AUTHOR = 'p.slug AS partner_slug, p.display_name AS partner_name';
+
+export async function listPublishedDecks(game = null, partnerId = null) {
   const { rows } = await query(
-    `SELECT slug, game, name, description FROM decks
-     WHERE is_published AND ($1::text IS NULL OR game = $1) ORDER BY created_at DESC LIMIT 200`,
-    [game]
+    `SELECT d.slug, d.game, d.name, d.description, ${AUTHOR} ${PUBLIC_DECKS}
+       AND ($1::text IS NULL OR d.game = $1) AND ($2::uuid IS NULL OR d.partner_id = $2)
+     ORDER BY d.created_at DESC LIMIT 200`,
+    [game, partnerId]
   );
   return rows;
 }
 
 export async function getPublishedDeck(slug) {
-  const { rows } = await query('SELECT * FROM decks WHERE slug = $1 AND is_published', [slug]);
+  const { rows } = await query(`SELECT d.*, ${AUTHOR} ${PUBLIC_DECKS} AND d.slug = $1`, [slug]);
   return rows[0] || null;
 }
 
-export async function listAllDecks() {
-  const { rows } = await query('SELECT * FROM decks ORDER BY created_at DESC LIMIT 500');
+/** Every deck of one owner: a partner, or the site when there is no partner. */
+export async function listAllDecks(partnerId = null) {
+  const { rows } = await query(
+    'SELECT * FROM decks WHERE partner_id IS NOT DISTINCT FROM $1 ORDER BY created_at DESC LIMIT 500',
+    [partnerId]
+  );
   return rows;
 }
 
-export async function createDeck(data, userId) {
+export async function createDeck(data, userId, partnerId = null) {
   const base = data.name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
   const { rows } = await query(
-    `INSERT INTO decks (slug, created_by, ${FIELDS.join(', ')})
-     VALUES ($1 || '-' || substr(gen_random_uuid()::text, 1, 6), $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-    [base || data.game, userId, ...FIELDS.map((field) => data[field])]
+    `INSERT INTO decks (slug, created_by, partner_id, ${FIELDS.join(', ')})
+     VALUES ($1 || '-' || substr(gen_random_uuid()::text, 1, 6), $2, $3, ${FIELDS.map((_field, i) => `$${i + 4}`).join(', ')}) RETURNING *`,
+    [base || data.game, userId, partnerId, ...FIELDS.map((field) => data[field])]
   );
   return rows[0];
 }
 
-/** The address (slug) never changes, so shared links keep working. */
-export async function updateDeck(id, data) {
+/** Only changes a deck of that owner. The address (slug) never changes, so shared links keep working. */
+export async function updateDeck(id, data, partnerId = null) {
   if (!isUuid(id)) return null;
   const { rows } = await query(
-    `UPDATE decks SET ${FIELDS.map((field, i) => `${field} = $${i + 2}`).join(', ')}, updated_at = NOW()
-     WHERE id = $1 RETURNING *`,
-    [id, ...FIELDS.map((field) => data[field])]
+    `UPDATE decks SET ${FIELDS.map((field, i) => `${field} = $${i + 3}`).join(', ')}, updated_at = NOW()
+     WHERE id = $1 AND partner_id IS NOT DISTINCT FROM $2 RETURNING *`,
+    [id, partnerId, ...FIELDS.map((field) => data[field])]
   );
   return rows[0] || null;
 }
 
-export async function deleteDeck(id) {
+export async function deleteDeck(id, partnerId = null) {
   if (!isUuid(id)) return false;
-  const { rowCount } = await query('DELETE FROM decks WHERE id = $1', [id]);
+  const { rowCount } = await query('DELETE FROM decks WHERE id = $1 AND partner_id IS NOT DISTINCT FROM $2', [id, partnerId]);
   return rowCount > 0;
 }

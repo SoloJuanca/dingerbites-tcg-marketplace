@@ -8,6 +8,7 @@ import styles from './AdminSidebar.module.css';
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', href: '/admin', exact: true },
   { id: 'vendors', label: 'Vendedores', href: '/admin/vendors' },
+  { id: 'partners', label: 'Partners', href: '/admin/partners' },
   { id: 'catalog', label: 'Catálogo y precios', href: '/admin/catalog' },
   { id: 'orders', label: 'Pedidos', href: '/admin/orders' },
   { id: 'decks', label: 'Decks', href: '/admin/decks' },

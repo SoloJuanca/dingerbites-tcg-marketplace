@@ -68,3 +68,16 @@ export function sendVendorDecisionEmail({ email, action, note }) {
     button: { label: 'Ir a mi panel', url: `${siteUrl()}/vendor/onboarding` }
   });
 }
+
+export const getInvitationUrl = (token) => `${siteUrl()}/partner/invitacion?token=${token}`;
+
+export function sendPartnerInvitationEmail({ email, name, url, days }) {
+  return send(email, 'Te invitamos a ser partner de Dingerbites TCG', {
+    title: 'Te invitamos a ser partner',
+    paragraphs: [
+      `Hola, ${name}. Queremos que tengas tu propia página en Dingerbites TCG para compartir tus videos, blogs, decks y redes sociales.`,
+      `La invitación es solo para este correo y vence en ${days} días. Si ya tienes cuenta, entra con ella; si no, puedes crearla desde el enlace.`
+    ],
+    button: { label: 'Aceptar invitación', url }
+  });
+}

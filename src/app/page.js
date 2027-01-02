@@ -4,11 +4,13 @@ import Footer from '../components/Footer/Footer';
 import Hero from '../components/Hero/Hero';
 import GameCards from '../components/GameCards/GameCards';
 import DeckBand from '../components/DeckBand/DeckBand';
+import CommunityPosts from '../components/CommunityPosts/CommunityPosts';
 import SellBand from '../components/SellBand/SellBand';
 import HomeProductSection from '../components/HomeProductSection/HomeProductSection';
 import HomeBannerCarousel from '../components/HomeBannerCarousel/HomeBannerCarousel';
 import HomeReviews from '../components/HomeReviews/HomeReviews';
 import { listBanners } from '../lib/db/banners';
+import { listPublicPosts } from '../lib/db/partners';
 import { listGeneralReviews } from '../lib/db/reviews';
 import { searchCards } from '../lib/search/catalogSearch';
 import styles from './home.module.css';
@@ -34,10 +36,11 @@ async function load(name, promise, fallback) {
 }
 
 export default async function Home() {
-  const [newest, cheapest, banners, { reviews }] = await Promise.all([
+  const [newest, cheapest, banners, posts, { reviews }] = await Promise.all([
     load('new cards', searchCards({ sortBy: 'newest', limit: 8 }), { products: [] }),
     load('best prices', searchCards({ sortBy: 'price_asc', limit: 8 }), { products: [] }),
     load('banners', listBanners({ onlyVisible: true }), []),
+    load('partner posts', listPublicPosts({ limit: 3 }), []),
     load('reviews', listGeneralReviews({ limit: 12 }), { reviews: [] })
   ]);
 
@@ -71,6 +74,7 @@ export default async function Home() {
             viewAllHref="/catalog?sortBy=price_asc"
           />
         )}
+        <CommunityPosts posts={posts} />
         <SellBand />
         <HomeReviews reviews={reviews} />
       </main>
