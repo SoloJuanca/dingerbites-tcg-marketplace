@@ -4,6 +4,7 @@ import { useCart } from '../../lib/CartContext';
 import { useAuth } from '../../lib/AuthContext';
 import toast from 'react-hot-toast';
 import Icon from '../Icon/Icon';
+import { getConditionLabel, getLanguageLabel } from '../../lib/offerLabels';
 import styles from './CartItems.module.css';
 
 export default function CartItems() {
@@ -60,7 +61,14 @@ export default function CartItems() {
               <div className={styles.itemDetails}>
                 <h3 className={styles.itemName}>{item.name}</h3>
                 {item.vendor_name && (
-                  <p>{[item.vendor_name, item.condition, item.printing].filter(Boolean).join(' · ')}</p>
+                  <p>
+                    {[
+                      item.vendor_name,
+                      item.condition && getConditionLabel(item.condition),
+                      item.printing,
+                      item.language && getLanguageLabel(item.language)
+                    ].filter(Boolean).join(' · ')}
+                  </p>
                 )}
                 <p className={styles.itemPrice}>{formatPrice(item.price)}</p>
               </div>

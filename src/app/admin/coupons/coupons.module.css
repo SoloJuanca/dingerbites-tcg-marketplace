@@ -58,9 +58,9 @@
 }
 
 .filterTabActive {
-  background: #1d4ed8;
+  background: var(--brand-primary);
   color: #fff;
-  border-color: #1d4ed8;
+  border-color: var(--brand-primary);
 }
 
 .grid {

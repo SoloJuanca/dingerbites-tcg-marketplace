@@ -14,6 +14,7 @@ export default function FilterModal({
   manufacturerBrands = [],
   franchiseBrands = [],
   conditions = [],
+  extraFilters = [],
   priceRange = { min: 0, max: 1000 },
   currentCategory, 
   currentSubcategory,
@@ -347,6 +348,13 @@ export default function FilterModal({
     });
   };
 
+  // Filters that only need their own parameter in the URL: [{ param, title, options }].
+  const getChosen = (param) => (searchParams.get(param) || '').split(',').filter(Boolean);
+  const toggleExtraFilter = (param, value) => {
+    const chosen = getChosen(param);
+    updateFilters({ [param]: chosen.includes(value) ? chosen.filter((item) => item !== value) : [...chosen, value] });
+  };
+
   const handlePriceSubmit = (e) => {
     e.preventDefault();
     updateFilters({
@@ -371,6 +379,8 @@ export default function FilterModal({
         franchiseBrand: '',
         brand: '',
         condition: '',
+        language: '',
+        rarity: '',
         minPrice: '',
         maxPrice: ''
       });
@@ -382,6 +392,8 @@ export default function FilterModal({
         franchiseBrand: '',
         brand: '',
         condition: '',
+        language: '',
+        rarity: '',
         minPrice: '',
         maxPrice: ''
       });
@@ -560,6 +572,31 @@ export default function FilterModal({
               </div>
             </div>
           </div>
+
+          {extraFilters.map(({ param, title, options }) => (
+            <div key={param} className={styles.filterSection}>
+              <button className={styles.sectionHeader}>
+                <h3 className={styles.sectionTitle}>{title}</h3>
+                <Icon name="expand_more" className={styles.collapseIcon} />
+              </button>
+              <div className={styles.sectionContent}>
+                <div className={styles.brandList}>
+                  {options.map((option) => (
+                    <div key={option.value} className={styles.checkboxItem}>
+                      <input
+                        type="checkbox"
+                        id={`${param}-${option.value}`}
+                        className={styles.checkbox}
+                        checked={getChosen(param).includes(option.value)}
+                        onChange={() => toggleExtraFilter(param, option.value)}
+                      />
+                      <label htmlFor={`${param}-${option.value}`} className={styles.checkboxLabel}>{option.label}</label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
 
           {/* Marca fabricante */}
           {manufacturerBrands.length > 0 && (
