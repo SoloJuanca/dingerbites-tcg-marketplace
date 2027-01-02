@@ -59,6 +59,18 @@ Las pruebas **vacían** la base que indiques, por eso usan `TEST_DATABASE_URL` y
 - **Vendedor** (`vendor`): `/vendor` — Stripe Connect, dirección origen, publicar ofertas TCG
 - **Admin** (`admin`/`superadmin`): `/admin` — vendedores, pedidos, sync, disputas
 
+## Datos de las cartas e histórico
+
+### Histórico de precios
+
+- `card_price_weeks` guarda un precio por semana de cada versión de todas las cartas. La actualización diaria agrega el de cada jueves.
+- Para llenar el pasado, después de la primera importación completa corre una vez `npm run prices:backfill` con `DATABASE_URL`. Descarga de [tcgcsv](https://tcgcsv.com/faq) un archivo por semana desde el 8 de febrero de 2024. Si se corta, vuelve a correrlo: sigue donde se quedó. Córrelo también al activar otro juego.
+- La gráfica convierte todas las fechas con el dólar de hoy, para que solo se mueva cuando cambia la carta.
+
+### Datos de cada carta
+
+`cards.attributes` guarda los campos que TCGplayer publica de cada carta (PS, costo, color, texto...). `src/lib/cardDetails.js` define cuáles se muestran en cada juego y cómo se llaman en español. Las condiciones y los idiomas de las ofertas están en `src/lib/offerLabels.js`.
+
 ## Validación de vendedores
 
 1. La persona empieza en `/vender` y completa su solicitud en `/vendor/onboarding`: correo confirmado, datos de la tienda, evidencia, RFC, dirección de origen y Stripe.
@@ -79,16 +91,6 @@ Las cartas y los precios de mercado vienen de TCGplayer a través de [tcgcsv.com
 - Empiezan activos Magic, Pokémon, One Piece y Riftbound.
 - `card_prices` guarda el precio actual de cada versión (`printing`) en dólares. `card_price_history` guarda los cambios de las cartas que alguien ha publicado.
 - El tipo de cambio sale de [Frankfurter](https://www.frankfurter.dev/docs/) cada día. Si falla, sigue el último guardado. Los pesos se calculan al leer.
-
-### Histórico de precios
-
-- `card_price_weeks` guarda un precio por semana de cada versión de todas las cartas. La actualización diaria agrega el de cada jueves.
-- Para llenar el pasado, después de la primera importación completa corre una vez `npm run prices:backfill` con `DATABASE_URL`. Descarga de [tcgcsv](https://tcgcsv.com/faq) un archivo por semana desde el 8 de febrero de 2024. Si se corta, vuelve a correrlo: sigue donde se quedó. Córrelo también al activar otro juego.
-- La gráfica convierte todas las fechas con el dólar de hoy, para que solo se mueva cuando cambia la carta.
-
-### Datos de cada carta
-
-`cards.attributes` guarda los campos que TCGplayer publica de cada carta (PS, costo, color, texto...). `src/lib/cardDetails.js` define cuáles se muestran en cada juego y cómo se llaman en español. Las condiciones y los idiomas de las ofertas están en `src/lib/offerLabels.js`.
 
 ## Pagos
 
