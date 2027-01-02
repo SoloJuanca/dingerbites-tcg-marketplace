@@ -195,5 +195,5 @@ test('the text of a post becomes data, never HTML or unsafe links', () => {
   assert.equal(blocks[2].lines[1][0].href, 'https://b.mx');
   const hrefs = JSON.stringify(blocks).match(/"href":"[^"]+"/g).join();
   assert.equal(hrefs.includes('javascript'), false);
-  assert.equal(getExcerpt('## Hola\n**Uno** dos tres', 12), 'Hola Uno…');
+  assert.equal(getExcerpt('## Hola\n**Uno** dos tres', 10), 'Uno dos…');
 });

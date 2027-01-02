@@ -53,11 +53,11 @@ export function parsePostText(body) {
   return blocks;
 }
 
-/** First words of a post without its formats, for cards and search engines. */
+/** First words of a post without titles or formats, for cards and search engines. */
 export function getExcerpt(body, max = 160) {
   const plain = parsePostText(body)
-    .filter((block) => block.type !== 'image')
-    .flatMap((block) => (block.content ? [block.content] : block.lines))
+    .filter((block) => block.type === 'paragraph')
+    .flatMap((block) => block.lines)
     .map((line) => line.map((part) => part.text).join(''))
     .join(' ');
   return plain.length <= max ? plain : `${plain.slice(0, max).replace(/\s+\S*$/, '')}…`;

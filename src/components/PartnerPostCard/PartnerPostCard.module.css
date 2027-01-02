@@ -31,7 +31,9 @@
 }
 
 .drawing {
-  height: 72%;
+  position: absolute;
+  top: 12%;
+  height: 76%;
 }
 
 .play {
